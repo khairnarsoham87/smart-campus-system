@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Report an incident{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('incidents') }}">{{ icon('left') }}Incidents</a></p>
+<h1>Report an incident</h1>
+<form class="panel form report-form" method="post" action="{{ url_for('incident_report') }}" enctype="multipart/form-data" data-report><input type="hidden" name="token" value="{{ token() }}">
+  <p>For something that a person saw or was told, and the AI did not. Your name is saved with it. Is help needed now? <button class="btn-link" type="button" data-open="#emergency">Raise the emergency alarm</button></p>
+  <div class="fields"><label class="field">What happened<select name="kind" required><option value="">Choose</option>{% for k, r in BY_HAND.items() if k != 'emergency' %}<option value="{{ k }}">{{ r.title }}</option>{% endfor %}</select></label>
+  <label class="field">When<input type="datetime-local" name="when" value="{{ now }}" max="{{ now[:10] }}T23:59" required></label></div>
+  <div class="fields"><label class="field">Where<select name="camera" data-where><option value="">Another place</option>{% for c in cameras %}<option value="{{ c.id }}">{{ c.place }} ({{ c.code }})</option>{% endfor %}</select><span class="hint">With a camera, the video of this time is added by itself if it was recorded.</span></label>
+  <label class="field" data-other-place>Place<input name="place" maxlength="60" placeholder="Canteen, behind building B"></label></div>
+  <label class="field">What exactly<textarea name="text" rows="4" maxlength="1000" required placeholder="Who saw it, what was taken or damaged, who was told"></textarea></label>
+  <label class="field">Photo<input type="file" name="photo" accept="image/*"><span class="hint">Optional, for example of the damage.</span></label>
+  <p class="form-result" role="status"></p>
+  <div class="actions"><button class="btn btn-main">Save incident</button><a class="btn btn-plain" href="{{ url_for('incidents') }}">Cancel</a></div>
+</form>
+{% endblock %}

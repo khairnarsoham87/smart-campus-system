@@ -1,0 +1,19 @@
+{% extends 'phone_base.html' %}
+{% block title %}Gate scanner{% endblock %}
+{% block sub %}Gate scanner, {{ g.user.name }}{% endblock %}
+{% block corner %}<form method="post" action="{{ url_for('phone_leave') }}"><input type="hidden" name="token" value="{{ token() }}"><button class="btn btn-small">Disconnect</button></form>{% endblock %}
+{% block main %}
+<div data-scanner data-check="{{ url_for('phone_check') }}" data-face="{{ url_for('phone_face', code='CODE') }}" data-waiting-url="{{ url_for('phone_waiting', code='CODE') }}" data-face-on="{{ 1 if face_on }}">
+  <fieldset class="gate-way"><legend class="sr">This scan is an</legend><label><input type="radio" name="way" value="in" checked>Entry</label><label><input type="radio" name="way" value="out">Exit</label></fieldset>
+  <section class="eye" data-eye hidden><video playsinline muted></video><i aria-hidden="true"></i><p data-eye-text>Hold the QR code of the ID card in the frame</p></section>
+  <div class="handy-result" role="status" aria-live="assertive"><div class="gate-empty">{{ icon('qr') }}<p data-hint>Take a photo of the QR code on the ID card.</p></div></div>
+  <button class="btn btn-main btn-big" type="button" data-eye-start hidden>{{ icon('camera') }}<span>Start the scanner</span></button>
+  <label class="btn btn-main btn-big">{{ icon('camera') }}<span>Scan ID card</span><input class="sr" type="file" accept="image/*" capture="environment" data-card></label>
+  <form class="gate-form" data-typed><label class="field">Or type the ID or roll number<input name="code" autocomplete="off" autocapitalize="characters" placeholder="ST-00001" enterkeyhint="go"></label><button class="btn">Check</button></form>
+  <details class="handy-alarm"><summary class="btn btn-alarm btn-big">{{ icon('siren') }}Emergency</summary><form method="post" action="{{ url_for('phone_emergency') }}" data-emergency>
+    <label class="field">Where<select name="camera" required data-where><option value="">Choose the place</option>{% for c in alarm_places() %}<option value="{{ c.id }}">{{ c.place }}</option>{% endfor %}<option value="0">Another place</option></select></label>
+    <label class="field" hidden data-other-place>Place<input name="place" maxlength="60" placeholder="Canteen, behind building B"></label>
+    <label class="field">What happened<input name="text" maxlength="300" placeholder="Optional"></label>
+    <p class="form-result" role="alert"></p><button class="btn btn-danger btn-big">Raise alarm</button></form></details>
+</div>
+{% endblock %}

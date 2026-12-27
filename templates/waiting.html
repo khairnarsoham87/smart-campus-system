@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}New registrations{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('people') }}">{{ icon('left') }}People</a></p>
+<div class="head"><h1>New registrations</h1></div>
+<p class="lead">Nobody gets an ID card before you confirm. Compare name, number and class with the list of the college, and look at the photo. Until then this person cannot enter, and a camera inside the campus gives an alert.</p>
+{% include '_waiting.html' %}
+<dialog id="refuse" class="dialog"><form method="post" action="{{ url_for('people_waiting_answer') }}" data-ajax><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="action" value="refuse"><span data-refuse-ids></span>
+  <h2>Refuse the registration</h2><p>Photo and face are deleted at once. The person can register again.</p>
+  <label class="field">Reason<input name="reason" required minlength="3" maxlength="160" autocomplete="off" placeholder="This roll number is not in the class list"><span class="hint">The person reads it on the phone.</span></label><p class="form-result" role="alert"></p>
+  <div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-danger">Refuse</button></div></form></dialog>
+{% endblock %}

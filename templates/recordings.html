@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Recordings{% endblock %}
+{% block main %}
+<div class="head"><h1>Recordings</h1>
+  <nav class="day-nav" aria-label="Day"><a class="icon-btn" href="{{ url_for('recordings', day=yesterday) }}" aria-label="Day before" title="Day before">{{ icon('left') }}</a>
+  <form action="{{ url_for('recordings') }}" data-day><input type="date" name="day" value="{{ day }}" max="{{ today }}" aria-label="Day"></form>
+  {% if day < today %}<a class="icon-btn" href="{{ url_for('recordings', day=tomorrow) }}" aria-label="Day after" title="Day after">{{ icon('right') }}</a><a class="btn" href="{{ url_for('recordings') }}">Today</a>{% endif %}{% if is_admin and cameras %}<button class="btn btn-remove" type="button" data-erase>{{ icon('delete') }}Delete recordings</button>{% endif %}</nav>
+</div>
+{% if full %}<p class="notice notice-error" role="alert">{{ icon('incident') }}<span>The disk is nearly full, so nothing is recorded now. {% if is_admin %}<a href="{{ url_for('storage') }}">Make space</a>{% else %}Tell an administrator.{% endif %}</span></p>{% endif %}
+{% if mode == 'off' %}<p class="notice">{{ icon('off') }}<span>Recording is switched off. Snapshots and clips of incidents are still saved. {% if is_admin %}<a href="{{ url_for('settings') }}#recording">Switch it on</a>{% endif %}</span></p>{% endif %}
+{% if cameras %}
+<section class="tape" data-tape="{{ url_for('recordings_data', day=day) }}" data-start="{{ start }}" data-live-day="{{ 1 if day == today }}">
+  <div class="tape-screen"><video playsinline muted preload="auto"></video><video playsinline muted preload="auto" hidden></video>
+    <div class="tape-message" role="status"><strong>Loading</strong><p></p></div></div>
+  <div class="tape-bar">
+    <div class="tape-keys"><button class="icon-btn" type="button" data-step="-10" aria-label="10 seconds back" title="10 seconds back (left arrow)">{{ icon('back') }}</button><button class="icon-btn tape-play" type="button" data-play aria-label="Play" title="Play or pause (space bar)"><span class="when-paused">{{ icon('play') }}</span><span class="when-playing">{{ icon('pause') }}</span></button><button class="icon-btn" type="button" data-step="10" aria-label="10 seconds forward" title="10 seconds forward (right arrow)">{{ icon('ahead') }}</button></div>
+    <p class="tape-time"><strong class="num" data-tape-clock>--:--:--</strong><span data-tape-camera></span></p>
+    <a class="tape-mark" data-tape-mark hidden></a>
+    <label class="tape-speed">Speed<select data-speed>{% for n in (0.5, 1, 2, 4, 8) %}<option value="{{ n }}" {{ 'selected' if n == 1 }}>{{ n }}x</option>{% endfor %}</select></label>
+    <button class="btn btn-dark" type="button" data-save disabled>{{ icon('download') }}Save a clip</button>
+    <button class="btn btn-dark" type="button" data-moment data-needs-film disabled>{{ icon('incident') }}Make an incident</button>
+  </div>
+</section>
+<div class="block-head tape-head"><div class="legend"><span><i class="film-mark"></i>Recorded</span><span><i class="mark-wait"></i>Incident</span><span><i class="mark-real"></i>Confirmed</span><span><i class="mark-false"></i>False alarm or blocked</span></div>
+  <div class="segments" role="group" aria-label="Zoom">{% for hours, label in ((24, '24 h'), (6, '6 h'), (1, '1 h')) %}<button type="button" data-zoom="{{ hours }}" aria-pressed="{{ 'true' if hours == 24 else 'false' }}">{{ label }}</button>{% endfor %}</div></div>
+<div class="reel" tabindex="0" role="region" aria-label="Recordings of the day, one row per camera. Click a time to play it.">
+  <div class="reel-inner">
+    <div class="reel-row reel-hours"><span class="reel-name"></span><div class="reel-ticks"></div></div>
+    {% for c in cameras %}<div class="reel-row" data-reel="{{ c.id }}" data-code="{{ c.code }}" data-place="{{ c.place }}"><button class="reel-name" type="button" title="Show {{ c.code }} at the same time"><strong>{{ c.code }}</strong>{{ c.place }}</button><div class="reel-track"></div></div>{% endfor %}
+    <div class="reel-now"><b data-reel-cursor hidden></b></div>
+  </div>
+</div>
+<p class="hint">{{ {'motion': 'Recorded while something moves, with 5 seconds before it.', 'always': 'Recorded all the time.', 'off': 'Recording is off.'}[mode] }} Recordings are deleted after {{ keep }} day{{ 's' if keep != 1 }}; make an incident from a moment to keep it longer.{% if is_admin and mode != 'off' %} <a href="{{ url_for('settings') }}#recording">Change this</a>{% endif %}</p>
+<dialog id="save-clip" class="dialog"><form action="{{ url_for('recordings_clip') }}" class="form"><h2>Save a clip</h2><p data-save-text></p>
+  <input type="hidden" name="camera"><input type="hidden" name="at">
+  <label class="field">Length<select name="seconds">{% for s, label in ((30, '30 seconds'), (60, '1 minute'), (180, '3 minutes'), (600, '10 minutes')) %}<option value="{{ s }}" {{ 'selected' if s == 60 }}>{{ label }}</option>{% endfor %}</select><span class="hint">The file is an MP4 video. It starts at the time shown above.</span></label>
+  <div class="actions"><button class="btn btn-main">Save clip</button><button class="btn" type="button" data-close>Cancel</button></div></form></dialog>
+<dialog id="moment" class="dialog"><form method="post" action="{{ url_for('incident_report') }}" class="form" data-report><h2>Make an incident</h2><p data-moment-text></p>
+  <input type="hidden" name="camera"><input type="hidden" name="at">
+  <div class="fields"><label class="field">What happened<select name="kind" required><option value="">Choose</option>{% for k, r in BY_HAND.items() if k != 'emergency' %}<option value="{{ k }}">{{ r.title }}</option>{% endfor %}</select></label>
+  <label class="field short">Length<select name="seconds">{% for s, label in ((30, '30 seconds'), (60, '1 minute'), (180, '3 minutes'), (600, '10 minutes')) %}<option value="{{ s }}" {{ 'selected' if s == 60 }}>{{ label }}</option>{% endfor %}</select></label></div>
+  <label class="field">What exactly<textarea name="text" rows="3" maxlength="1000" required placeholder="What do you see on the video?"></textarea><span class="hint">The video is kept with the incident, also when the recordings are deleted.</span></label>
+  <p class="form-result" role="status"></p>
+  <div class="actions"><button class="btn btn-main">Save incident</button><button class="btn" type="button" data-close>Cancel</button></div></form></dialog>
+{% if is_admin %}<dialog id="erase" class="dialog"><form method="post" action="{{ url_for('recordings_delete') }}" class="form" data-ajax="reload"><h2>Delete recordings of {{ day.day }} {{ day.strftime('%B') }}</h2>
+  <input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="day" value="{{ day }}">
+  <label class="field">Camera<select name="camera"><option value="all">All cameras</option>{% for c in cameras %}<option value="{{ c.id }}">{{ c.code }}, {{ c.place }}</option>{% endfor %}</select></label>
+  <div class="fields two"><label class="field">From<input type="time" name="from" value="00:00" required></label><label class="field">To<input type="time" name="to" value="23:59" required></label></div>
+  <p data-erase-text role="status"></p>
+  <p class="hint">Incidents and their clips stay. Deleted recordings cannot be brought back.</p>
+  <p class="form-result" role="alert"></p>
+  <div class="actions"><button class="btn btn-danger" data-erase-go>Delete</button><button class="btn" type="button" data-close>Cancel</button></div></form></dialog>{% endif %}
+<script src="{{ static_url('recordings.js') }}" defer></script>
+{% else %}<div class="empty"><h2>No cameras yet</h2><p>Add a camera, then its recordings appear here.</p>{% if is_admin %}<a class="btn btn-main" href="{{ url_for('camera_edit') }}">{{ icon('plus') }}Add camera</a>{% endif %}</div>{% endif %}
+{% endblock %}

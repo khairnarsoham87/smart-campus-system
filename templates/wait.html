@@ -1,0 +1,14 @@
+{% extends 'phone_base.html' %}
+{% block title %}My registration{% endblock %}
+{% block main %}
+{% set refused = row.state == 'refused' %}
+<div data-wait="{{ url_for('phone_me_now') }}" data-state="{{ row.state }}">
+<h1>{{ 'Your registration was not accepted' if refused else 'Your registration is sent' }}</h1>
+{% if refused %}<p class="own-state is-bad" role="status">{{ row.reason }}</p>
+<p>The photo and the numbers of your face are deleted. Register again with the right details, or go to the college office with your college ID card.</p><a class="btn btn-main btn-big" href="{{ url_for('phone_join', other=1) }}">Register again</a>
+{% else %}<p class="own-state is-wait" role="status">The college office checks your details. After that your ID card appears on this page by itself.</p>
+<ol class="own-steps"><li class="is-done">{{ icon('check') }}<span>You registered at <span class="num">{{ row.asked_at|when }}</span></span></li><li class="is-now">{{ icon('clock') }}<span>The college office confirms you</span></li><li>{{ icon('user') }}<span>Your ID card with its QR code is on this phone</span></li></ol>
+<dl class="fact-list"><div><dt>Name</dt><dd>{{ row.name }}</dd></div><div><dt>Group</dt><dd>{{ row.post or KINDS[row.kind][0] }}</dd></div>{% if row.team %}<div><dt>Class or department</dt><dd>{{ row.team }}</dd></div>{% endif %}<div><dt>{{ 'Roll number' if row.kind == 'student' else 'Employee number' }}</dt><dd class="num">{{ row.number }}</dd></div><div><dt>Mobile number</dt><dd class="num">{{ row.phone }}</dd></div></dl>
+<p class="hint">Without a confirmed ID you cannot enter the campus alone. Until then ask security at the main gate for a visitor pass. Keep this page: it opens again with the same link.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% import '_ui.html' as ui with context %}
+<div class="media" {% if not row.clip %}data-part="{{ url_for('incident', number_=row.id, part='media') }}"{% endif %}>
+{% if row.clip %}
+  <div class="player" data-player data-offset="{{ offset }}">
+    <video controls preload="metadata" playsinline src="{{ url_for('media', name=row.clip) }}" {% if row.snapshot %}poster="{{ picture_url(row) }}"{% endif %}></video>
+    <div class="player-bar"><button class="btn btn-small btn-dark" type="button" data-jump>{{ icon('play') }}Play from the start of the incident</button><div class="player-track"><i></i><b hidden></b></div></div>
+  </div>
+  {% if row.snapshot %}<figure class="snapshot"><a href="{{ picture_url(row) }}" target="_blank"><img src="{{ picture_url(row) }}" alt="Snapshot: {{ row.title }}"></a><figcaption>Snapshot, the clearest moment</figcaption></figure>{% endif %}
+{% else %}
+  <figure class="snapshot snapshot-main">{% if row.snapshot %}<img src="{{ picture_url(row) }}" alt="Snapshot: {{ row.title }}">{% else %}<div class="no-media">{{ icon('camera') }}<p>{{ 'No picture was added.' if row.by_user else 'The camera gave no picture, so there is no snapshot.' if row.rule == 'offline' else 'No snapshot. Files of old incidents are deleted after the number of days in Settings.' }}</p></div>{% endif %}
+  <figcaption>{% if copy %}The video is on the college computer. It plays here while that computer is on.{% elif row.by_user %}{% if row.camera_id %}The clip is taken from the recordings and appears after about two minutes. Without a recording of this time there is no clip.{% else %}Reported by a person. No camera belongs to this place.{% endif %}{% elif row.state == 'active' %}Still happening. The clip is saved when the incident ends.{% elif row.rule != 'offline' and row.snapshot %}The clip is being saved. If it does not appear within a minute, no video was available.{% else %}No clip was saved.{% endif %}</figcaption></figure>
+{% endif %}
+</div>

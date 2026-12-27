@@ -1,0 +1,4 @@
+<div class="board-list" data-part="{{ url_for('gate_board') }}?part=1">
+{% for r in rows %}<article class="{{ 'is-first' if loop.first }}"><span class="board-photo">{% if r.photo %}<img src="{{ url_for('media', name=r.photo) }}" alt="">{% else %}{{ icon('user') }}{% endif %}</span><div><strong>{{ r.name }}</strong><span>{{ KINDS[r.kind][0] }}{% if r.team %}, {{ r.team }}{% endif %}</span></div><span class="board-time"><b class="num">{{ r.at|clock }}</b><small>{{ icon('check') }}{{ HOW.get(r.how, 'Entry') }}</small></span></article>
+{% else %}<div class="board-empty"><strong>Nobody came in yet today</strong><p>Walk past the camera and look at it for a moment. Your name appears here.</p></div>{% endfor %}
+<p class="board-count num">{{ came }} {{ 'person' if came == 1 else 'people' }} today</p></div>

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Live{% endblock %}
+{% block body %}is-live{% endblock %}
+{% block main %}
+<div class="live" id="wall" data-columns="2">
+  <div class="live-head"><h1>Live</h1>
+    {% if cameras|length > 6 %}<input class="live-find" type="search" data-live-find placeholder="Find a place or camera" aria-label="Find a place or camera">{% endif %}
+    <div class="segments" role="group" aria-label="Columns">{% for n in (1, 2, 3, 4) %}<button data-columns="{{ n }}" aria-pressed="false">{{ n }}<span class="sr"> column{{ 's' if n > 1 }}</span></button>{% endfor %}</div>
+    <button class="btn btn-dark" data-fullscreen="#wall">{{ icon('full') }}Full screen</button>
+  </div>
+  {% if cameras %}
+  <div class="wall">
+  {% for c in cameras %}
+    <figure class="tile" id="cam-{{ c.id }}" data-camera="{{ c.id }}" data-webcam="{{ 1 if c.webcam }}">
+      <div class="tile-screen"><img data-live="{{ c.id }}" alt="Live picture of {{ c.code }}, {{ c.place }}" hidden><div class="tile-message"></div><a class="tile-alert" hidden></a>
+        <button class="icon-btn tile-full" data-fullscreen="#cam-{{ c.id }}" aria-label="Show {{ c.code }} full screen">{{ icon('full') }}</button></div>
+      <figcaption><strong>{{ c.code }}</strong><span class="tile-place">{{ c.place }}</span><span class="tile-red num" data-red hidden></span><span class="tile-people num" data-people></span>{{ ui.camstate(c) }}</figcaption>
+      <p class="tile-tip" data-tip hidden></p>
+    </figure>
+  {% endfor %}
+  </div>
+  {% include '_no_entry.html' %}
+  {% else %}<div class="empty"><h2>No cameras yet</h2><p>{{ 'Add the first camera to see its picture here.' if is_admin else 'An administrator has to add the first camera.' }}</p>{% if is_admin %}<a class="btn btn-main" href="{{ url_for('camera_edit') }}">{{ icon('plus') }}Add camera</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

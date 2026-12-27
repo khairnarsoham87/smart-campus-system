@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Incidents{% endblock %}
+{% block main %}
+<div class="head"><h1>Incidents</h1><a class="btn btn-main push" href="{{ url_for('incident_report') }}">{{ icon('plus') }}Report an incident</a><a class="btn" href="{{ url_for('blocked') }}">{{ icon('quiet') }}Blocked alerts{% if blocked %} <span class="count num">{{ blocked }}</span>{% endif %}</a><form class="find" action="{{ url_for('incidents') }}"><label class="sr" for="number">Incident number</label><input id="number" name="number" inputmode="numeric" placeholder="Incident number"><button class="btn">{{ icon('search') }}Find</button></form></div>
+<form class="filters" action="{{ url_for('incidents') }}" data-filters>
+  <label class="field">Review<select name="review"><option value="">All</option><option value="waiting" {{ 'selected' if used.review == 'waiting' }}>Waiting for review</option>{% for k, v in REVIEWS.items() %}<option value="{{ k }}" {{ 'selected' if used.review == k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label class="field">Type<select name="rule"><option value="">All types</option>{% for k, r in RULES.items() %}<option value="{{ k }}" {{ 'selected' if used.rule == k }}>{{ r.title }}</option>{% endfor %}<optgroup label="Reported by a person">{% for k, r in BY_HAND.items() if k not in RULES %}<option value="{{ k }}" {{ 'selected' if used.rule == k }}>{{ r.title }}</option>{% endfor %}</optgroup></select></label>
+  <label class="field">Camera<select name="camera"><option value="">All cameras</option>{% for c in codes %}<option {{ 'selected' if used.camera == c }}>{{ c }}</option>{% endfor %}</select></label>
+  <label class="field">From<input type="date" name="from" value="{{ used.from or '' }}"></label>
+  <label class="field">To<input type="date" name="to" value="{{ used.to or '' }}"></label>
+  <label class="check"><input type="checkbox" name="test" value="1" {{ 'checked' if show_test }}>Include test</label><input type="hidden" name="test" value="0">
+  <noscript><button class="btn">Show</button></noscript>
+  {% if used %}<a class="btn btn-plain" href="{{ url_for('incidents') }}">Clear filters</a>{% endif %}
+</form>
+{% include '_incidents.html' %}
+<form class="many" id="many" method="post" action="{{ url_for('incidents_many') }}" hidden><input type="hidden" name="token" value="{{ token() }}">{% for k, v in used.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="all" value="">
+<span class="num" data-many-text role="status"></span><button class="btn-link" type="button" data-many-all hidden></button><button class="btn-link" type="button" data-many-none>Clear</button>
+<span class="push"></span><button class="btn" name="action" value="false">{{ icon('cross') }}False alarm</button>{% if is_admin %}<button class="btn" name="action" value="files">Delete clips and photos</button><button class="btn btn-remove" name="action" value="delete">{{ icon('delete') }}Delete</button>{% endif %}</form>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}My account{% endblock %}
+{% block main %}
+<h1>My account</h1>
+<section class="panel narrow"><dl class="fact-list"><div><dt>Name</dt><dd>{{ user.name }}</dd></div><div><dt>Signs in with</dt><dd>{{ user.email if '@' in user.email else user.email|upper }}</dd></div><div><dt>Role</dt><dd>{{ 'Administrator' if is_admin else 'Security officer' }}</dd></div><div><dt>ID card</dt><dd class="num">{% if card %}{{ card.code }}{% else %}None yet{% endif %}</dd></div>{% if user.device %}<div><dt>Works on</dt><dd class="num">{{ user.device_name }}, since {{ user.device_at|when }}</dd></div>{% endif %}</dl></section>
+<section class="panel form narrow"><h2>Alarm on this computer</h2><p>A High incident plays a loud siren until somebody presses Stop alarm or reviews it. Set the volume of the computer to full.</p>
+<div class="actions"><button class="btn btn-main" type="button" data-alarm-test>{{ icon('sound') }}Test alarm</button><button class="btn" type="button" data-alarm-allow>Allow notifications</button></div></section>
+<form method="post" class="panel form narrow"><h2>Change password</h2><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="username" autocomplete="username" value="{{ user.email }}">
+<label class="field">Current password<input type="password" name="old" required autocomplete="current-password"></label>
+<label class="field">New password<input type="password" name="new" required minlength="8" autocomplete="new-password"><span class="hint">At least 8 characters</span></label>
+<label class="field">New password again<input type="password" name="again" required minlength="8" autocomplete="new-password"></label>
+<div class="actions"><button class="btn btn-main">Change password</button></div></form>
+{% endblock %}

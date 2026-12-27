@@ -1,0 +1,47 @@
+{% extends 'phone_base.html' %}
+{% block title %}Register{% endblock %}
+{% block main %}
+{% set who = person or new %}
+{% if not who %}
+{% if error %}<p class="notice notice-error" role="alert">{{ icon('incident') }}<span>{{ error }}</span></p>{% endif %}
+{% if have %}
+<h1>Open your ID on this phone</h1>
+<p>Write your number and name, then show your face. The ID opens only for its own face.</p>
+<form method="post" action="{{ url_for('phone_join') }}" class="form"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="have" value="1">
+  <label class="field">ID or roll number<input name="number" required maxlength="30" autocomplete="off" autocapitalize="characters" value="{{ form.number or '' }}"></label>
+  <label class="field">First and last name<input name="name" required maxlength="60" autocomplete="name" value="{{ form.name or '' }}"></label>
+  <button class="btn btn-main btn-big">Continue</button></form>
+{% set home = carry() %}{% if home %}<a class="btn btn-big" href="{{ home }}">{{ icon('phone') }}<span>I made my ID with the link, it is on this phone</span></a>{% endif %}
+<a class="btn btn-big" href="{{ url_for('phone_join', other=1) }}">I am new here</a>
+{% else %}
+<h1>Make your college ID</h1>
+<p>It takes two minutes. When the college office has confirmed you, your ID card is on this phone.</p>
+<form method="post" action="{{ url_for('phone_join') }}" class="form" data-kinds="kind" data-strict><input type="hidden" name="token" value="{{ token() }}">
+  <fieldset class="types own-kinds"><legend>I am</legend>{% for k in GROUPS %}<label class="choice"><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if form.kind == k or not form.kind and loop.first }}><span>{{ KINDS[k][0] }}</span></label>{% endfor %}</fieldset>
+  {% set f = form %}{% include '_own_fields.html' %}
+  <button class="btn btn-main btn-big">Continue</button></form>
+<p class="hint">Fill in every line, as on your college ID card. The college office checks it. Later only the college office can change it.</p>
+<a class="btn btn-big" href="{{ url_for('phone_join', have=1) }}">I have an ID already</a>
+{% endif %}
+{% else %}
+<h1>{{ who.name }}</h1><p class="muted num">{{ KINDS[who.kind][0] }}, {{ who.number or who.code }}{% if person and person.team or team %}, {{ person.team if person else team }}{% endif %}</p>
+<form class="form" data-enter="{{ url_for('phone_join_face') }}" data-moves="{{ moves|join(' ') }}">
+{% if state != 'saved' %}
+  <section class="handy-terms"><h2>What the college keeps</h2>
+    <ul><li>One photo for your ID card.</li><li>Your face as 128 numbers, so the cameras of this campus know you.</li><li>The college computer looks at small pictures from your video and does not keep them. {{ 'They travel encrypted to that computer, and are not saved on the way.' if g.far else 'Nothing goes to the internet.' }}</li><li>You can have photo and numbers deleted at the college office on any day.</li></ul></section>
+  <fieldset class="types"><legend>Your age</legend><label class="choice"><input type="radio" name="age" value="adult" required><span>18 or older</span></label><label class="choice"><input type="radio" name="age" value="under"><span>Under 18</span></label></fieldset>
+  <label class="field" data-parent hidden>Name of the parent or guardian who agrees<input name="parent" maxlength="60" autocomplete="off"></label>
+  <label class="check handy-check"><input type="checkbox" name="agreed" value="1"><span data-agree-text>I agree that the college keeps my photo and my face as numbers.</span></label>
+{% endif %}
+  <h2>{{ 'Show your face' if state == 'saved' else 'Now your face' }}</h2>
+  <p>Make one video of your face, 10 to 15 seconds. Look straight first. Then turn your head slowly as shown here, about half way to the shoulder.</p>
+  <ol class="enter-steps" aria-label="What to do in the video"></ol>
+  <p class="form-result" role="status"></p>
+  <label class="btn btn-main btn-big">{{ icon('camera') }}<span>Record the video now</span><input class="sr" type="file" accept="video/*" capture="user" data-selfie></label>
+  <p class="hint">Use the front camera, with light on your face, without mask, cap or dark glasses. Only a video that this phone records now is accepted, no clip from the gallery.</p>
+{% if state != 'saved' %}  <label class="btn btn-big">{{ icon('user') }}<span>Take a photo instead</span><input class="sr" type="file" accept="image/*" capture="user" data-snap></label>
+  <p class="hint">Use the photo if the video does not work. Your ID card is made in the same way.</p>
+{% endif %}</form>
+<form method="post" action="{{ url_for('phone_join') }}"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="again" value="1"><button class="btn btn-plain">Change my details</button></form>
+{% endif %}
+{% endblock %}

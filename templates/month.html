@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Month register{% endblock %}
+{% block main %}
+{% set kind = used.kind or '' %}
+<p class="back"><a href="{{ url_for('attendance', kind=used.kind, branch=used.branch, course=used.course, year=used.year) }}">{{ icon('left') }}Attendance</a></p>
+<div class="head"><h1>Month register</h1><div class="actions">{% if is_admin %}<a class="btn" href="{{ url_for('attendance_month', **dict(used, to=last)) }}">{{ icon('download') }}As CSV for Excel</a>{% endif %}<button class="btn" type="button" data-print>{{ icon('print') }}Print</button></div></div>
+<form class="filters" action="{{ url_for('attendance_month_page') }}" data-filters>
+  <div class="day-pick"><a class="icon-btn" href="{{ url_for('attendance_month_page', **dict(used, to=before)) }}" title="Month before" aria-label="Month before">{{ icon('left') }}</a><strong class="month-name num">{{ first.strftime('%B %Y') }}</strong>{% if last < today %}<a class="icon-btn" href="{{ url_for('attendance_month_page', **dict(used, to=after)) }}" title="Next month" aria-label="Next month">{{ icon('right') }}</a>{% endif %}<input type="hidden" name="to" value="{{ last }}"></div>
+  <label class="field is-narrow">Group<select name="kind"><option value="">Everybody</option>{% for k, v in MANY.items() if k != 'visitor' %}<option value="{{ k }}" {{ 'selected' if used.kind == k }}>{{ v }}</option>{% endfor %}</select></label>
+  {{ ui.class_filter(used, branches, COURSES, YEARS) }}<button class="btn">Show</button>
+</form>
+{% if not days %}<div class="empty"><h2>No entries in {{ first.strftime('%B') }}</h2><p>A day appears here when somebody has entered at the main gate.</p></div>
+{% elif not rows %}<div class="empty"><h2>Nobody in this class yet</h2><p>Choose another group, course or year.</p></div>
+{% else %}
+<p class="day-key">{% for k, word in LETTERS.items() %}<span class="letter-key"><b class="day-cell is-{{ k }}">{{ k }}</b>{{ word }}</span>{% endfor %}</p>
+<div class="month-scroll" tabindex="0" role="region" aria-label="Month register"><table class="month-table num"><thead><tr><th class="month-roll">No.</th><th class="month-who">Name</th>{% for d in days %}<th title="{{ d.strftime('%A') }}">{{ d.day }}<small>{{ d.strftime('%a')[:2] }}</small></th>{% endfor %}<th>Present</th><th>%</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="month-roll">{{ r.person.number or '-' }}</td><td class="month-who"><a href="{{ url_for('person_days', code=r.person.code) }}">{{ r.person.name }}</a>{% if not used.year or not used.branch %}<small>{{ r.person.team or KINDS[r.person.kind][0] }}</small>{% endif %}</td>{% for x in r.letters %}<td>{% if x %}<b class="day-cell is-{{ x }}" title="{{ days[loop.index0].strftime('%d %b') }}: {{ LETTERS[x] }}">{{ x }}</b>{% endif %}</td>{% endfor %}<td>{{ r.present }} of {{ r.open }}</td><td><strong{{ ' class=red-text' if r.percent != '' and r.percent < 75 }}>{{ r.percent }}</strong></td></tr>{% endfor %}</tbody></table></div>
+<p class="hint">Only days on which somebody came. Below 75 percent the number is red.{% if more > 0 %} {{ more }} more people are in the CSV file, or choose one class.{% endif %}</p>
+{% endif %}
+{% endblock %}

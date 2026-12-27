@@ -1,0 +1,34 @@
+{% extends 'phone_base.html' %}
+{% block title %}Your entry{% endblock %}
+{% block main %}
+{% if not person %}
+<h1>Make your entry</h1>
+<p>Write your number and name, then show your face. The entry is made only for your own face.</p>
+{% if error %}<p class="notice notice-error" role="alert">{{ icon('incident') }}<span>{{ error }}</span></p>{% endif %}
+<form method="post" class="form"><input type="hidden" name="token" value="{{ token() }}">
+  <label class="field">ID or roll number<input name="number" required maxlength="30" autocomplete="off" autocapitalize="characters"></label>
+  <label class="field">First and last name<input name="name" required maxlength="60" autocomplete="name"></label>
+  <button class="btn btn-main btn-big">Continue</button></form>
+{% set home = carry() %}{% if home %}<a class="btn btn-big" href="{{ home }}">{{ icon('phone') }}<span>I made my ID with the link, it is on this phone</span></a>{% endif %}
+<p class="hint">Do not try it for a friend: a wrong face locks the ID of your friend, and the attendance shows it in red.</p>
+{% else %}
+<h1>{{ person.name }}</h1><p class="muted num">{{ person.code }}{% if person.team %}, {{ person.team }}{% endif %}</p>
+{% if state == 'inside' %}<p class="notice">{{ icon('check') }}<span>You are inside since {{ since[11:16] }}. One entry a day is enough.</span></p>
+{% elif state == 'locked' %}<p class="notice notice-error" role="alert">{{ icon('lock') }}<span><strong>This ID is locked.</strong> Somebody tried to enter with it and another face. Go to security at the main gate with your ID card.</span></p>
+{% elif state == 'blocked' %}<p class="notice notice-error" role="alert">{{ icon('incident') }}<span>This ID may not come in. Ask the college office.</span></p>
+{% elif state == 'new' %}<p class="notice">{{ icon('user') }}<span><strong>Not checked yet.</strong> Show your college ID card to security at the main gate one time. After that your phone makes the entry.</span></p>
+{% elif state == 'no face' %}<p class="notice">{{ icon('user') }}<span>Your face is not saved yet, so this phone cannot make your entry. Go to security at the main gate with your ID card today.</span></p>
+{% if join %}<p>For the next days: <a href="{{ url_for('phone_join', have=1) }}">register your face</a>, it takes one minute.</p>{% endif %}
+{% else %}
+<form class="form" data-enter="{{ url_for('phone_enter_photo') }}" data-moves="{{ moves | join(' ') }}">
+  <p>Make one video of your face, 10 to 15 seconds. Look straight first. Then turn your head slowly as shown here, about half way to the shoulder.</p>
+  <ol class="enter-steps" aria-label="What to do in the video"></ol>
+  <p class="form-result" role="status"></p>
+  <label class="btn btn-main btn-big">{{ icon('camera') }}<span>Record the video now</span><input class="sr" type="file" accept="video/*" capture="user" data-selfie></label>
+  <p class="hint">Use the front camera, with light on your face, without mask, cap or dark glasses. The steps are good for two minutes.</p>
+  <p class="hint">Only a video that this phone records now is accepted: no clip from the gallery, no photo and no screen. The pictures from it are deleted after the check.</p>
+</form>
+{% endif %}
+<form method="post"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="again" value="1"><button class="btn btn-plain">This is not me</button></form>
+{% endif %}
+{% endblock %}

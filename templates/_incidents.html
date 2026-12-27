@@ -1,0 +1,20 @@
+{% import '_ui.html' as ui with context %}
+<div data-part="{{ url_for('incidents') }}?{{ query }}&amp;page={{ page }}&amp;part=1">
+{% if rows %}
+<table class="table incidents-table" data-total="{{ total }}">
+<thead><tr><th class="pick"><input type="checkbox" data-pick-page aria-label="Select all on this page"></th><th>Incident</th><th>Camera</th><th>Started</th><th>Duration</th><th>Review</th></tr></thead>
+<tbody>{% for row in rows %}
+<tr class="{{ 'row-hot' if row.state == 'active' and row.severity == 'High' }}">
+  <td class="pick"><input type="checkbox" data-pick="{{ row.id }}" aria-label="Select incident {{ row.id }}"></td>
+  <td><a class="inc-cell" href="{{ url_for('incident', number_=row.id) }}"><span class="inc-thumb">{{ ui.thumb(row) }}</span><span><strong>{{ row.title }}</strong><small class="num">Number {{ row.id }}{% if row.times > 1 %}, {{ row.times }} times{% endif %}</small>{% if who[row.id] %}<small>{{ who[row.id][:3]|join(', ') }}{% if who[row.id]|length > 3 %} and {{ who[row.id]|length - 3 }} more{% endif %}</small>{% endif %}<span class="tags">{{ ui.severity(row) }}</span></span></a></td>
+  <td data-label="Camera"><span><span class="nowrap">{{ row.camera_code }}</span><small>{{ row.place }}</small></span></td>
+  <td data-label="Started" class="num">{{ row.started_at|when }}</td>
+  <td data-label="Duration" class="num">{% if row.state == 'active' %}<span data-since="{{ row.started_at|epoch }}">{{ duration(row)|span }}</span>{% else %}{{ duration(row)|span }}{% endif %}</td>
+  <td data-label="Review"><span>{{ ui.review(row.review) }}{% if row.reviewed_by %}<small>{{ row.reviewed_by }}</small>{% endif %}</span></td>
+</tr>{% endfor %}</tbody></table>
+<nav class="pages" aria-label="Pages"><span class="num">{{ total }} incident{{ 's' if total != 1 }}{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}</span>
+{% if pages > 1 %}{% if page > 1 %}<a class="btn" href="{{ url_for('incidents') }}?{{ query }}&amp;page={{ page - 1 }}">{{ icon('left') }}Newer</a>{% endif %}{% if page < pages %}<a class="btn" href="{{ url_for('incidents') }}?{{ query }}&amp;page={{ page + 1 }}">Older{{ icon('right') }}</a>{% endif %}{% endif %}</nav>
+{% elif used %}<div class="empty"><h2>No incident matches these filters</h2><p>Choose a longer period or another type.{% if hidden and not show_test %} Test incidents are hidden: tick Include test to see them.{% endif %}</p><a class="btn" href="{{ url_for('incidents') }}">Clear filters</a></div>
+{% elif hidden and not show_test %}<div class="empty"><h2>No real incidents yet</h2><p>{{ hidden }} test incident{{ 's are' if hidden != 1 else ' is' }} hidden.</p><a class="btn" href="{{ url_for('incidents', test=1) }}">Show test incidents</a></div>
+{% else %}<div class="empty"><h2>No incidents yet</h2><p>When the AI sees something, it appears here with a snapshot and a clip.</p><a class="btn" href="{{ url_for('live') }}">{{ icon('live') }}Watch live</a></div>{% endif %}
+</div>

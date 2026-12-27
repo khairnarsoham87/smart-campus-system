@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Rules{% endblock %}
+{% block main %}
+{% if not row %}<h1>Rules</h1><div class="empty"><h2>No cameras yet</h2><p>Rules belong to a camera. Add a camera first.</p><a class="btn btn-main" href="{{ url_for('camera_edit') }}">{{ icon('plus') }}Add camera</a></div>
+{% else %}
+<div class="head"><h1>Rules</h1>{% if cameras|length > 1 %}<button class="btn" type="button" data-open="#copy">{{ icon('copy') }}Copy to other cameras</button>{% endif %}</div>
+{% if cameras|length > 6 %}<form class="filters" action="{{ url_for('rules') }}" data-filters><label class="field wide">Camera<select name="camera">{% for c in cameras %}<option value="{{ c.id }}" {{ 'selected' if c.id == row.id }}>{{ c.code }}, {{ c.place }}</option>{% endfor %}</select></label><noscript><button class="btn">Show</button></noscript></form>
+{% else %}<nav class="tabs" aria-label="Camera">{% for c in cameras %}<a href="{{ url_for('rules', camera=c.id) }}" {{ 'aria-current=page' if c.id == row.id }}><strong>{{ c.code }}</strong>{{ c.place }}</a>{% endfor %}</nav>{% endif %}
+{% if demo %}<p class="notice">{{ icon('clock') }}<span>Demo mode is on, so waiting times are short. <a href="{{ url_for('settings') }}#detection">Change it in Settings</a></span></p>{% endif %}
+<form method="post" action="{{ url_for('rules', camera=row.id) }}" id="rules-form" data-dirty><input type="hidden" name="token" value="{{ token() }}">
+<section class="places" aria-labelledby="places-title"><h2 id="places-title">What place does {{ row.code }} watch?</h2><p>Choose one and the matching rules are switched on below. Check them, then save.</p>
+<div class="chips">{% for k, p in PLACES.items() %}<button type="button" class="chip" data-place="{{ k }}">{{ p.title }}</button>{% endfor %}</div></section>
+<p class="rule-count" data-count role="status"></p>
+{% for group, group_title in GROUPS %}
+<h2 class="rule-group">{{ group_title }}</h2>
+<div class="rules">
+{% for key, info in RULES.items() if info.group == group %}{% set v = values[key] %}
+<section class="rule{{ ' rule-off' if not v.on }}" data-rule="{{ key }}" data-zone="{{ info.zone }}" data-title="{{ info.area or info.title }}">
+  <div class="rule-main">{{ ui.switch(key ~ '-on', v.on, info.title) }}<div><h2>{{ info.title }}</h2><p>{{ info.help }}</p>{% if info.quiet %}<label class="check"{% if key == 'hidden' and row.role == 'exit' %} hidden{% endif %}><input type="checkbox" name="{{ key }}-alert" value="1" data-alert {{ 'checked' if v.alert }}>Also send an alert with sound, snapshot and clip</label>{% endif %}{% if key == 'unverified' and row.role != 'inside' %}<p class="rule-hint">{{ icon('camera') }}<span>{{ row.code }} is {{ 'an exit' if row.role == 'exit' else 'a gate' }} camera. People {{ 'leave here' if row.role == 'exit' else 'come here to enter' }}, so nobody is marked in red on it.</span></p>{% elif key == 'left' and row.role != 'exit' %}<p class="rule-hint">{{ icon('camera') }}<span>{{ row.code }} is not an exit camera, so this rule rests here. Choose the role Exit on the page Cameras for the camera that sees people walk out.</span></p>{% elif key == 'hidden' and row.role == 'exit' %}<p class="rule-hint">{{ icon('camera') }}<span>{{ row.code }} is an exit camera: a hidden face always gives an alert here, after 2 seconds.</span></p>{% elif key == 'unverified' and people[0] > people[1] %}<p class="rule-hint">{{ icon('people') }}<span>{{ people[1] }} of {{ people[0] }} people in the register have a saved face. People without one can get a red box by mistake, so save most faces first.</span></p>{% endif %}</div></div>
+  <div class="rule-fields">
+    <div class="field"{% if info.instant %} hidden{% endif %}><span id="s-{{ key }}">Sensitivity</span><div class="segments" role="radiogroup" aria-labelledby="s-{{ key }}">{% for level in ('low', 'medium', 'high') %}<label><input type="radio" name="{{ key }}-sensitivity" value="{{ level }}" data-wait="{{ [info.demo, info.seconds[loop.index0]]|min if demo else info.seconds[loop.index0] }}" {{ 'checked' if v.sensitivity == level }}><span>{{ level|capitalize }}</span></label>{% endfor %}</div><small class="num" data-wait-text></small></div>
+    {% if info.limit %}<label class="field tiny">{{ info.limit_label }}<input type="number" name="{{ key }}-limit" min="1" max="500" value="{{ v.limit }}"><small>or more</small></label>{% endif %}
+    {% if key not in NO_HOURS %}<fieldset class="field hours"><legend>Active hours</legend><div><input type="time" name="{{ key }}-from" value="{{ v.from }}" aria-label="From"><span>to</span><input type="time" name="{{ key }}-to" value="{{ v.to }}" aria-label="To"></div><small>{{ 'Empty means always' }}</small></fieldset>
+    {% else %}<input type="hidden" name="{{ key }}-from" value="{{ v.from }}"><input type="hidden" name="{{ key }}-to" value="{{ v.to }}">{% endif %}
+    {% if info.zone != 'none' %}<div class="field zone"><span>Area</span><button type="button" class="btn" data-draw>{{ icon('area') }}Draw area</button><small data-zone-text></small><input type="hidden" name="{{ key }}-zone" value='{{ v.zone|tojson }}'></div>{% endif %}
+  </div>
+</section>{% endfor %}</div>
+{% endfor %}
+<script type="application/json" id="places">{{ PLACES|tojson }}</script>
+<div class="save-bar"><span data-dirty-text>All changes are saved</span><button class="btn btn-main">Save rules</button></div>
+</form>
+<dialog id="draw" class="dialog dialog-wide" aria-labelledby="draw-title"><h2 id="draw-title">Draw area</h2><p class="hint">Click on the picture to add corner points. Drag a point to move it. Three points or more make an area.</p>
+  <div class="stage" id="stage"><img alt="Picture of {{ row.code }}" hidden data-camera="{{ row.id }}"><p>No live picture now. Switch the camera on to draw on its picture.</p><svg></svg></div>
+  <div class="actions"><button class="btn" type="button" data-do="undo">Remove last point</button><button class="btn" type="button" data-do="clear">Clear</button><span class="push num" data-points></span><button class="btn" type="button" data-do="cancel">Cancel</button><button class="btn btn-main" type="button" data-do="finish">Finish</button></div></dialog>
+{% if cameras|length > 1 %}<dialog id="copy" class="dialog"><form method="post" action="{{ url_for('rules_copy', number_=row.id) }}"><h2>Copy the saved rules of {{ row.code }}</h2><p>Switches, sensitivity, limits and hours are copied. Each camera keeps its own drawn areas.</p><input type="hidden" name="token" value="{{ token() }}">
+{% for c in cameras if c.id != row.id %}<label class="check"><input type="checkbox" name="to" value="{{ c.id }}">{{ c.code }}, {{ c.place }}</label>{% endfor %}<div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-main">Copy rules</button></div></form></dialog>{% endif %}
+{% endif %}
+{% endblock %}

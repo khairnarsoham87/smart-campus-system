@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Activity{% endblock %}
+{% block main %}
+<div class="head"><h1>Activity</h1><div class="actions"><a class="btn" href="{{ url_for('activity_csv', **used) }}">{{ icon('download') }}Export CSV</a></div></div>
+<p class="lead">Who did what in this system. Nobody can change or delete a line. Lines are kept for {{ days }} days.</p>
+<form class="filters" action="{{ url_for('activity') }}" data-filters>
+  <label class="field">Area<select name="area"><option value="">Everything</option>{% for a in areas %}<option {{ 'selected' if used.area == a }}>{{ a }}</option>{% endfor %}</select></label>
+  <label class="field">Who<select name="who"><option value="">Everybody</option>{% for p in people %}<option {{ 'selected' if used.who == p }}>{{ p }}</option>{% endfor %}</select></label>
+  <label class="field">From<input type="date" name="from" value="{{ used.from or '' }}"></label>
+  <label class="field">To<input type="date" name="to" value="{{ used.to or '' }}"></label>
+  <label class="field">Words<input name="find" value="{{ used.find or '' }}" maxlength="60" placeholder="CAM-01"></label>
+  <noscript><button class="btn">Show</button></noscript>
+</form>
+{% if rows %}
+<table class="table activity-table"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="num nowrap">{{ r.at|when }}</td><td data-label="Who">{{ r.who }}</td><td data-label="Area">{{ r.area }}</td>
+<td class="what"><span>{% if r.warn %}<span class="tag tag-wait">{{ icon('incident') }}Check</span> {% endif %}{{ r.text }}{% if r.times > 1 %} <span class="muted num">{{ r.times }} times</span>{% endif %}</span></td></tr>{% endfor %}
+</tbody></table>
+<nav class="pages" aria-label="Pages"><span class="num">{{ total }} line{{ 's' if total != 1 }}{% if pages > 1 %}, page {{ page }} of {{ pages }}{% endif %}</span>{% if page > 1 %}<a class="btn" href="{{ url_for('activity', page=page - 1, **used) }}">{{ icon('left') }}Newer</a>{% endif %}{% if page < pages %}<a class="btn" href="{{ url_for('activity', page=page + 1, **used) }}">Older{{ icon('right') }}</a>{% endif %}</nav>
+{% elif used %}<div class="empty"><h2>Nothing matches these filters</h2><p>Choose a longer period or another area.</p><a class="btn" href="{{ url_for('activity') }}">Clear filters</a></div>
+{% else %}<div class="empty"><h2>No activity yet</h2><p>Sign-ins, changes and downloads appear here by themselves.</p></div>{% endif %}
+{% endblock %}

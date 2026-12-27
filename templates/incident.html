@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Incident {{ row.id }}{% endblock %}
+{% block main %}
+<div class="crumbs"><p class="back"><a href="{{ url_for('incidents') }}">{{ icon('left') }}Incidents</a></p>
+<nav aria-label="Other incidents">{% if older %}<a class="btn btn-small" href="{{ url_for('incident', number_=older) }}">{{ icon('left') }}Previous</a>{% endif %}{% if newer %}<a class="btn btn-small" href="{{ url_for('incident', number_=newer) }}">Next{{ icon('right') }}</a>{% endif %}
+{% if film is not none %}<a class="btn btn-small" href="{{ url_for('recordings', day=row.started_at[:10], camera=row.camera_id, at=film) }}">{{ icon('tape') }}Recording</a>{% endif %}
+<a class="btn btn-small" href="{{ url_for('incident_print', number_=row.id) }}" target="_blank">{{ icon('print') }}Print</a>
+<button class="btn btn-small" type="button" data-open="#evidence">{{ icon('download') }}Evidence</button>
+{% if is_admin %}<form method="post" action="{{ url_for('incident_delete', number_=row.id) }}" data-ask="Delete incident {{ row.id }}?" data-ask-text="The record, snapshot, clip and notes are removed for good. To keep the record, mark it as a false alarm instead." data-ask-yes="Delete incident"><input type="hidden" name="token" value="{{ token() }}"><button class="icon-btn" aria-label="Delete incident" title="Delete">{{ icon('delete') }}</button></form>{% endif %}</nav></div>
+<dialog id="evidence" class="dialog"><form method="post" action="{{ url_for('incident_evidence', number_=row.id) }}" class="form" data-download><input type="hidden" name="token" value="{{ token() }}"><h2>Save the evidence</h2>
+  <p>One ZIP file with the clip, the pictures, a report and a fingerprint of every file. A changed file no longer matches its fingerprint. For the principal or the police.</p>
+  <label class="field">For whom or why<input name="why" maxlength="120" placeholder="Police station, Inspector Patil"><span class="hint">Optional. It is written into the history together with your name.</span></label>
+  <div class="actions"><button class="btn btn-main">{{ icon('download') }}Save ZIP file</button><button class="btn" type="button" data-close>Cancel</button></div></form></dialog>
+{% include '_incident_head.html' %}
+<div class="detail">
+  {% include '_incident_media.html' %}
+  <div class="detail-side">
+  {% if row.rule == 'unverified' and row.started_at[:10] == today %}<form method="post" class="panel note-form" action="{{ url_for('incident_regular', number_=row.id) }}" data-ajax data-reset><input type="hidden" name="token" value="{{ token() }}">
+    <h2>Has this person an ID card?</h2><label class="field">ID or name<input name="who" maxlength="60" required autocomplete="off" placeholder="ST-00001"><span class="hint">Look at the ID card first. The entry is written and the alert stops. On the third day without a scan there is a strict warning.</span></label><button class="btn">Let in, forgot to scan</button></form>{% endif %}
+  {% if row.rule == 'hidden' %}{% include '_who_was_it.html' %}{% endif %}
+  {% include '_incident_facts.html' %}
+  <form method="post" class="panel note-form" action="{{ url_for('incident_note', number_=row.id) }}" data-ajax data-reset><input type="hidden" name="token" value="{{ token() }}">
+    <label class="field">Add a note<textarea name="text" rows="3" maxlength="2000" required placeholder="What did you see or do?"></textarea></label><button class="btn">Add note</button></form>
+  </div>
+</div>
+{% endblock %}

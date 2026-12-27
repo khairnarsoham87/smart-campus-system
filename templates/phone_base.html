@@ -1,0 +1,14 @@
+{% import '_ui.html' as ui with context %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} - {{ app_name }}</title>
+<link rel="icon" href="{{ static_url('icon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ static_url('app.css') }}">
+<script src="{{ static_url('valid.js') }}" defer></script><script src="{{ static_url('phone.js') }}" defer></script>
+</head>
+<body class="handy" data-token="{{ token() }}">
+<header class="handy-top"><img class="crest" src="{{ static_url('college/logo.png') }}" alt="" width="40" height="40"><span><strong>{{ college or app_name }}</strong><small>{% block sub %}{{ app_name if college else 'Campus security' }}{% endblock %}</small></span>{% block corner %}{% endblock %}</header>
+{% if copy %}<p class="reminder" role="status">The college computer is off now. What you send here is kept and arrives when it is on.</p>{% endif %}
+<main>{% block main %}{% endblock %}</main>
+</body></html>

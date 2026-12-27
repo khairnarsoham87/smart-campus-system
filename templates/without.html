@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Without permission{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('attendance', day=day) }}">{{ icon('left') }}Attendance</a></p>
+<div class="head"><h1>Without permission</h1><form class="day-pick push" action="{{ url_for('without_permission') }}" data-filters><a class="icon-btn" href="{{ url_for('without_permission', day=before) }}" title="Day before" aria-label="Day before">{{ icon('left') }}</a><label class="field">Day<input type="date" name="day" value="{{ day }}" max="{{ today }}"></label>{% if day < today %}<a class="icon-btn" href="{{ url_for('without_permission', day=after) }}" title="Next day" aria-label="Next day">{{ icon('right') }}</a>{% endif %}</form></div>
+{% include '_without.html' %}
+{% endblock %}

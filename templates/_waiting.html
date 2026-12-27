@@ -1,0 +1,18 @@
+<div data-part="{{ url_for('people_waiting', part=1) }}" class="joins">
+{% if not rows %}<div class="empty"><h2>Nobody is waiting</h2><p>New registrations from the link or the QR code appear here by themselves.</p><a class="btn" href="{{ url_for('people') }}">Open the register</a></div>
+{% else %}
+<form method="post" action="{{ url_for('people_waiting_answer') }}" class="joins-bar" id="joins-many" data-ajax><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="action" value="confirm">
+  <label class="check"><input type="checkbox" data-join-all>Select all {{ rows|length }}</label><button class="btn btn-main push" data-join-many disabled>{{ icon('check') }}<span>Confirm selected</span></button><button class="btn" type="button" data-refuse disabled>Refuse selected</button></form>
+{% for r in rows %}<article class="join-row">
+  <input type="checkbox" name="id" value="{{ r.id }}" form="joins-many" data-join aria-label="Select {{ r.name }}">
+  <span class="gate-photo">{% if r.photo %}<img src="{{ url_for('media', name=r.photo) }}" alt="Photo of {{ r.name }}">{% else %}{{ icon('user') }}{% endif %}</span>
+  <div class="join-who"><strong>{{ r.name }}</strong><span>{{ r.post or KINDS[r.kind][0] }}{% if r.team %}, {{ r.team }}{% endif %}</span>
+    <small class="num">{{ 'Roll number' if r.kind == 'student' else 'Employee number' }} {{ r.number }}, mobile {{ r.phone }}</small></div>
+  <div class="join-how">{% if r.live %}<span class="review review-real">{{ icon('check') }}Live video of the face</span>{% else %}<span class="review review-new">{{ icon('incident') }}Only a photo, look carefully</span>{% endif %}
+    <small class="num">{{ r.asked_at|when }}{{ ', with the public link' if r.far }}{% if 'parent' in r.note %}, under 18, a parent agreed{% endif %}</small></div>
+  <div class="row-actions"><form method="post" action="{{ url_for('people_waiting_answer') }}" data-ajax><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="action" value="confirm"><input type="hidden" name="id" value="{{ r.id }}"><button class="btn btn-main">Confirm</button></form>
+  <button class="btn" type="button" data-refuse="{{ r.id }}">Refuse</button></div>
+</article>{% endfor %}
+{% if more %}<p class="hint num">{{ more }} more wait. They appear when these are answered.</p>{% endif %}
+{% endif %}
+</div>

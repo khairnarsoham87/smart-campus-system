@@ -1,0 +1,6 @@
+{% set code = enter_code() %}{% set w = wifi_code() %}
+<section class="panel enter-code" data-part="{{ url_for('enter_code_part') }}">
+{% if code %}<div class="enter-codes">{% if w.image %}<figure><img src="{{ w.image }}" alt="QR code for the Wi-Fi {{ w.name }}"><figcaption>1. Wi-Fi</figcaption></figure>{% endif %}<figure><img src="{{ code.image }}" alt="QR code for the entry with the own phone">{% if w.image %}<figcaption>2. Entry</figcaption>{% endif %}</figure></div><div><h2>Enter with your own phone</h2>
+<ol><li>{% include '_wifi_step.html' %}</li><li>Scan the {{ 'second' if w.image else '' }} code. It changes every minute. With the ID on your phone your profile opens.</li><li>Show your face. Without the ID first write roll number and name.</li></ol><p class="num muted">{{ code.address }}</p></div>
+{% else %}<div><h2>Enter with your own phone</h2><p class="muted">This computer is in no network now, so phones cannot reach it. Connect it to the Wi-Fi of the college.</p></div>{% endif %}
+</section>

@@ -1,0 +1,8 @@
+{% extends 'phone_base.html' %}
+{% block title %}My class{% endblock %}
+{% block sub %}Class teacher {{ person.name }}{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('phone_me') }}">{{ icon('left') }}My ID</a></p>
+<h1>My class</h1>
+<div data-refresh="{{ url_for('phone_me_class', part=1) }}">{% include '_my_class.html' %}</div>
+{% endblock %}

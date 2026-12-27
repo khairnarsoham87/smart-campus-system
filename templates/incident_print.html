@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Incident {{ row.id }} report</title><link rel="icon" href="{{ static_url('icon.svg') }}"><link rel="stylesheet" href="{{ static_url('app.css') }}"><script src="{{ static_url('app.js') }}" defer></script></head>
+<body class="paper"><main>
+<p class="no-print paper-actions"><button class="btn btn-main" data-print>{{ icon('print') }}Print or save as PDF</button><a class="btn" href="{{ url_for('incident', number_=row.id) }}">Back to incident</a></p>
+<header><img class="crest" src="{{ static_url('college/logo.png') }}" alt="" width="72" height="72"><div class="paper-from"><strong>{{ college or app_name }}</strong><br>{{ app_name }} surveillance system{% if college_address %}<br><small>{{ college_address.splitlines()[0] }}</small>{% endif %}</div><div class="num">Printed {{ printed|full }}<br>by {{ user.name }}</div></header>
+<h1>Incident report {{ row.id }}</h1>
+<p class="paper-title">{{ row.title }}{% if row.is_test %} (test){% endif %}</p>
+{% if row.snapshot %}<img class="paper-picture" src="{{ picture_url(row) }}" alt="Snapshot">{% endif %}
+<table class="paper-facts num"><tbody>
+{% for k, v in [('Camera', row.camera_code ~ ', ' ~ row.place), ('Severity', row.severity), ('Started', row.started_at|full), ('Ended', row.ended_at|full if row.state == 'ended' else 'Still active'), ('Duration', duration(row)|span), ('Happened', 'Once' if row.times == 1 else row.times ~ ' times'), ('Reported by', row.by_user or 'AI of the camera system'), ('What was reported' if row.by_user else 'What the AI saw', row.details or 'Nothing written'), ('Review', REVIEWS[row.review] ~ (' by ' ~ row.reviewed_by if row.reviewed_by else ''))] %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</tbody></table>
+<h2>History</h2><table class="paper-facts num"><tbody>{% for n in notes %}<tr><th>{{ n.created_at|full }}</th><td><strong>{{ n.who }}:</strong> {{ n.text }}</td></tr>{% endfor %}</tbody></table>
+<div class="signs"><span>Security officer</span><span>Head of department</span></div>
+<p class="muted">{{ 'This incident was reported by a person, not by the AI.' if row.by_user else 'The AI only marks possible incidents. The review above was made by a person.' }}</p>
+</main></body></html>

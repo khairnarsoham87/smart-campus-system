@@ -1,0 +1,28 @@
+{% extends 'phone_base.html' %}
+{% block title %}Permission{% endblock %}
+{% block sub %}Permission to go or stay at home{% endblock %}
+{% block main %}
+{% if not person %}
+<h1>Ask for permission</h1>
+<p>To go home early, or to stay at home. Your class teacher answers.</p>
+<form class="form" action="{{ url_for('phone_permission') }}" data-id-form><label class="field">Number on your ID card<input name="code" value="{{ code }}" required maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="ST-00012" class="num"><span class="hint">Name, class and branch come by themselves.</span></label>
+{% if error %}<p class="form-result is-error" role="alert">{{ error }}</p>{% endif %}<button class="btn btn-main btn-big">Next</button></form>
+<p class="hint">You have no ID yet? <a href="{{ url_for('phone_join') }}">Make your ID first</a>.</p>
+{% else %}
+<article class="own-card"><header><strong>{{ person.post or kinds[person.kind][0] }}</strong><span class="num">{{ person.code }}</span></header>
+<div class="ask-who"><h1>{{ shown }}</h1><dl>{% if person.kind == 'student' %}<div><dt>Course</dt><dd>{{ person.course or '-' }}</dd></div><div><dt>Branch</dt><dd>{{ person.branch or '-' }}</dd></div><div><dt>Year</dt><dd>{{ YEARS[person.year] if person.year else '-' }}</dd></div>{% else %}<div><dt>Department</dt><dd>{{ person.team or '-' }}</dd></div>{% endif %}</dl></div></article>
+{% if not own %}<p class="hint">Not you? <a href="{{ url_for('phone_permission', other=1) }}">Write another number</a>.</p>{% endif %}
+<div data-permission="{{ url_for('phone_permission_now') if mine }}" {{ 'hidden' if now.state == 'none' }}><section class="ask-state is-{{ now.state }}" role="status"><h2>{{ now.title }}</h2><p>{{ now.text }}</p></section>
+<div class="ask-tell" {{ 'hidden' if now.state != 'asked' }}>{% if share %}<a class="btn btn-big" target="_blank" rel="noopener" href="https://wa.me/?text={{ ('Please answer my request for permission. ' ~ shown ~ ', ' ~ person.team ~ ': ' ~ share)|urlencode }}">{{ icon('send') }}Tell the teacher on WhatsApp</a>{% endif %}<p class="hint">Leave this page open. The answer appears here by itself.</p></div></div>
+<details class="ask-form" {{ 'open' if now.state in ('none', 'refused') }}><summary>{{ icon('plus') }}{{ 'Ask for permission' if now.state == 'none' else 'Ask for something else' }}</summary>
+<form class="form" data-send="{{ url_for('phone_permission_ask') }}" data-ask-for><input type="hidden" name="code" value="{{ person.code }}">
+<fieldset class="ask-what"><legend>What do you want?</legend><label class="choice"><input type="radio" name="what" value="go" required {{ 'checked' if inside }}><span><strong>Go home now</strong><small>You are in the college and want to leave before the end.</small></span></label><label class="choice"><input type="radio" name="what" value="home" {{ 'checked' if inside == false }}><span><strong>Stay at home</strong><small>You will not come today or on other days.</small></span></label></fieldset>
+<div class="own-two" data-days hidden><label class="field">First day<input type="date" name="from" min="{{ today }}" max="{{ last }}" value="{{ today }}"></label><label class="field">Last day<input type="date" name="to" min="{{ today }}" value="{{ today }}"></label></div>
+<label class="field">Reason<input name="reason" required minlength="3" maxlength="120" autocomplete="off" placeholder="Doctor at 14:30"></label>
+{% if teachers %}<label class="field">Class teacher<select name="teacher" data-teacher>{% for t in teachers %}<option>{{ t }}</option>{% endfor %}<option value="other">Another teacher</option></select></label>{% endif %}
+<label class="field" data-other-teacher {{ 'hidden' if teachers }}>{{ 'Name of the class teacher' if person.kind == 'student' else 'Who should allow it?' }}<input name="teacher_name" {{ 'required' if not teachers }} minlength="3" maxlength="60" autocomplete="off"></label>
+{% if not own %}<label class="field">Last 4 digits of your mobile number<input name="digits" required inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" class="num"><span class="hint">The number you gave for your ID. So nobody else can ask for you.</span></label>{% endif %}
+<p class="form-result" role="alert"></p><button class="btn btn-main btn-big">Send to the teacher</button></form></details>
+{% if own %}<p class="hint"><a href="{{ url_for('phone_me') }}">Back to my ID</a></p>{% endif %}
+{% endif %}
+{% endblock %}

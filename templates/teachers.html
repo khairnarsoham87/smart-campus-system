@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Class teachers{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('people') }}">{{ icon('left') }}People</a></p>
+<div class="head"><h1>Class teachers</h1></div>
+<p class="lead">The class teacher allows a student to go home early or to stay at home. The request comes to the phone of the teacher, on the page My class{% if link %} (<span class="num">{{ link }}</span>){% endif %}. The teacher needs the own ID on this phone.</p>
+{% if not staff %}<div class="empty"><h2>No teachers in the register</h2><p>Teachers register with the link on the page People, or you add them there. The group must be Teaching staff.</p><a class="btn btn-main" href="{{ url_for('people') }}">Open People</a></div>
+{% else %}
+{% macro line(r) %}<tr><td><strong>{{ r.title }}</strong></td><td class="num" data-label="Students">{{ r.students or '-' }}</td><td data-label="Class teacher">{% for t in r.teachers %}<div class="teacher-line"><a class="person-link" href="{{ url_for('person_days', code=t.code) }}">{{ t.name }}</a>{% if not t.phone %}<span class="tag tag-wait">{{ icon('phone') }}No ID on the phone yet</span>{% endif %}<form method="post" action="{{ url_for('class_teachers_change') }}" data-ajax="reload"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="remove" value="{{ t.id }}"><button class="icon-btn" title="Remove" aria-label="Remove {{ t.name }}">{{ icon('cross') }}</button></form></div>{% else %}<span class="muted">Nobody, the office answers</span>{% endfor %}</td>
+<td class="right"><form method="post" action="{{ url_for('class_teachers_change') }}" data-ajax="reload" data-auto><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="class" value="{{ r.key[0] }}|{{ r.key[1] }}|{{ r.key[2] }}"><select name="person" aria-label="Class teacher of {{ r.title }}"><option value="">{{ 'Add another' if r.teachers else 'Choose the teacher' }}</option>{% for t in staff %}<option value="{{ t.id }}">{{ t.name }}{% if t.team %}, {{ t.team }}{% endif %}</option>{% endfor %}</select></form></td></tr>{% endmacro %}
+<table class="table teachers-table"><thead><tr><th>Class</th><th>Students</th><th>Class teacher</th><th><span class="sr">Choose</span></th></tr></thead><tbody>{% for r in rows if r.students or r.teachers %}{{ line(r) }}{% endfor %}</tbody></table>
+{% if not used %}<p class="muted">No class has students yet. You can choose the teachers now, below.</p>{% endif %}
+{% if rows|length > used %}<details class="more-classes" {{ 'open' if not used }}><summary>Classes without students ({{ rows|length - used }})</summary><table class="table teachers-table"><tbody>{% for r in rows if not r.students and not r.teachers %}{{ line(r) }}{% endfor %}</tbody></table></details>{% endif %}
+{% endif %}
+{% endblock %}

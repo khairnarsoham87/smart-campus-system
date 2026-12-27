@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Attendance{% endblock %}
+{% block main %}
+<div class="head"><h1>Attendance</h1><div class="actions"><a class="btn" href="{{ url_for('without_permission', day=day) }}">{{ icon('incident') }}Without permission</a>{% if is_admin %}<a class="btn" href="{{ url_for('attendance_csv', **used) }}">{{ icon('download') }}This day as CSV</a>{% endif %}<a class="btn" href="{{ url_for('attendance_month_page', to=day, kind=used.kind, branch=used.branch, course=used.course, year=used.year) }}">{{ icon('calendar') }}Month register</a></div></div>
+<form class="filters" action="{{ url_for('attendance') }}" data-filters>
+  <div class="day-pick"><a class="icon-btn" href="{{ url_for('attendance', **dict(used, day=before)) }}" title="Day before" aria-label="Day before">{{ icon('left') }}</a><label class="field">Day<input type="date" name="day" value="{{ day }}" max="{{ today }}"></label>{% if day < today %}<a class="icon-btn" href="{{ url_for('attendance', **dict(used, day=after)) }}" title="Next day" aria-label="Next day">{{ icon('right') }}</a>{% endif %}</div>
+  <label class="field is-narrow">Show<select name="show"><option value="">Everybody</option>{% for k, v in [('came','Who came'),('absent','Who did not come'),('allowed','Came without an entry, allowed'),('red','Red marks'),('home','Absent with permission'),('away','Absent without asking')] + ([('late','Who came late')] if limit else []) %}<option value="{{ k }}" {{ 'selected' if used.show == k }}>{{ v }}</option>{% endfor %}</select></label>
+  {% if used.kind %}<input type="hidden" name="kind" value="{{ used.kind }}">{% endif %}
+  {% if used.kind in (none, '', 'student') %}{{ ui.class_filter(used, branches, COURSES, YEARS) }}{% elif used.kind != 'visitor' %}<label class="field">Department{{ ui.branch_list(branches, offices, used.branch, 'All departments', '') }}</label>{% endif %}
+  <label class="field">Find a person<input name="find" value="{{ used.find or '' }}" placeholder="Name, ID or roll number"></label><button class="btn">{{ icon('search') }}Find</button>
+</form>
+{% include '_attendance.html' %}
+{% endblock %}

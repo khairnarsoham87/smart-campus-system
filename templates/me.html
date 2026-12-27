@@ -1,0 +1,53 @@
+{% extends 'phone_base.html' %}
+{% block title %}My ID{% endblock %}
+{% block main %}
+{% set word = 'Roll number' if person.kind == 'student' else 'Employee number' %}
+{% macro option(name, title, text, open=false, extra='') %}<details class="own-option" {{ extra }} {{ 'open' if open }}><summary>{{ icon(name) }}<span><strong>{{ title }}</strong><small>{{ text }}</small></span>{{ icon('right') }}</summary><div class="own-body">{{ caller() }}</div></details>{% endmacro %}
+<div data-me="{{ url_for('phone_me_now') }}">
+<article class="own-card">
+  <header><strong>{{ person.post or KINDS[person.kind][0] }}</strong><span class="num">{{ person.code }}</span></header>
+  <div class="own-who">{% if person.photo %}<img src="{{ url_for('phone_me_photo') }}" alt="Photo of {{ person.name }}">{% else %}<span class="own-nophoto">{{ icon('user') }}</span>{% endif %}
+    <div><h1>{{ person.name }}</h1><p>{{ person.team or 'No class set' }}</p>{% if person.number %}<p class="num">{{ word }} {{ person.number }}</p>{% endif %}</div></div>
+  <p class="own-state is-{{ now.state }}" data-state role="status">{{ now.line }}</p>
+  {% if at_gate and now.state in ('ok', 'go') %}<div class="own-enter"><a class="btn btn-main btn-big" href="{{ url_for('phone_enter') }}">Make my entry now</a></div>{% endif %}
+  <div class="own-code"><img data-code alt="QR code of this ID" {% if now.image %}src="{{ now.image }}"{% else %}hidden{% endif %}><p>Show it to the scanner at the gate. It changes every 30 seconds, an old screenshot is not accepted.</p></div>
+</article>
+</div>
+{% if my_classes %}<a class="own-class" href="{{ url_for('phone_me_class') }}">{{ icon('people') }}<span><strong>My class</strong><small>{{ asks ~ (' student asks' if asks == 1 else ' students ask') ~ ' for permission' if asks else 'Requests and attendance of today' }}</small></span>{% if asks %}<span class="count">{{ asks }}</span>{% endif %}{{ icon('right') }}</a>{% endif %}
+<h2 class="own-head">My profile</h2>
+<div class="own-options">
+{% call option('exit', 'Leave the campus', 'Ask for permission to go home', now.leave.state in ('asked', 'given', 'refused'), 'data-option-leave') %}
+  <p class="own-leave is-{{ now.leave.state }}" data-leave-text role="status">{{ now.leave.text }}</p>
+  <form class="form" data-send="{{ url_for('phone_me_leave') }}" data-ask-leave {{ 'hidden' if now.leave.state != 'none' }}><label class="field">Why do you want to leave?<input name="reason" required minlength="3" maxlength="120" autocomplete="off" placeholder="Doctor at 14:30"></label>
+  {% if teachers %}<p class="hint">Your class teacher {{ teachers|map(attribute='name')|join(' or ') }} gets the request.</p>{% else %}<label class="field">{{ 'Name of your class teacher' if person.kind == 'student' else 'Who should allow it?' }}<input name="teacher_name" required minlength="3" maxlength="60" autocomplete="off"></label>{% endif %}
+  <p class="form-result" role="alert"></p><button class="btn btn-main btn-big">Ask for permission</button></form>
+  <p class="hint">The answer appears here. When it is allowed, your entry ends at once and the attendance shows the time.</p>
+{% endcall %}
+{% call option('download', 'My ID card', 'Save it as a picture, with the QR code') %}
+  <button class="btn btn-main btn-big" type="button" data-save-card data-college="{{ college or app_name }}" data-logo="{{ static_url('college/logo.png') }}" data-kind="{{ person.post or KINDS[person.kind][0] }}" data-name="{{ person.name }}" data-code="{{ person.code }}" data-qr="{{ card }}" data-lines="{{ person.team }}|{% if person.number %}{{ word }} {{ person.number }}{% endif %}">{{ icon('download') }}<span>Save my ID card</span></button>
+  <p class="hint">The code on the picture counts only together with your own face. For a friend it is worth nothing.</p>
+  <p class="hint">To open this page like an app, choose Add to Home screen in the menu of the browser.</p>
+{% endcall %}
+{% call option('calendar', 'Stay at home', 'Ask your class teacher before you are absent') %}
+  <p>With permission the attendance shows the day in green. Without it the day is blue: absent without asking.</p><a class="btn btn-main btn-big" href="{{ url_for('phone_permission') }}">Ask to stay at home</a>
+{% endcall %}
+{% call option('edit', 'Correct my details', 'You may correct them one time now' if person.edit_ok else 'Only the college office can change an ID', person.edit_ok) %}
+{% if not person.edit_ok %}<p>Is something on the card wrong? Go to the college office with your college ID card. An administrator changes it there. A second registration is not possible.</p>
+{% else %}<p>The office allowed you to correct your details <strong>one time</strong>.</p>
+<form class="form" data-send="{{ url_for('phone_me_edit') }}" data-kinds="kind" data-strict data-sure="Save this correction? You cannot change it again."><input type="hidden" name="kind" value="{{ person.kind }}">
+{% set f = person %}{% include '_own_fields.html' %}<p class="form-result" role="alert"></p><button class="btn btn-main btn-big">Save my one correction</button></form>{% endif %}
+{% endcall %}
+{% call option('phone', 'Change my mobile number', person.phone or 'No number saved') %}
+  <form class="form" data-send="{{ url_for('phone_me_phone') }}" data-strict><label class="field">New mobile number<input name="phone" type="tel" inputmode="numeric" required data-need="phone" autocomplete="tel-national"><span class="hint">10 digits, without +91. Only the college office sees it.</span></label>
+  <p class="form-result" role="alert"></p><button class="btn btn-main btn-big">Save the number</button></form>
+{% endcall %}
+{% call option('calendar', 'My days', 'Entry and exit of the last days') %}
+  {% if days %}<table class="own-days"><thead><tr><th>Day</th><th>In</th><th>Out</th></tr></thead><tbody>{% for d in days %}<tr><td>{{ d.day }}{% for r in d.red %}<small>{{ r }}</small>{% endfor %}</td><td class="num">{{ d.came }}</td><td class="num">{{ d.went }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p>No entry yet. Your days appear here after your first entry at the gate.</p>{% endif %}
+{% endcall %}
+{% call option('qr', 'How do I enter?', 'At the main gate, with this phone') %}
+  <ol class="own-how"><li>Scan the code on the screen at the main gate with the camera of this phone. This page opens.</li><li>Press Make my entry now and show your face.</li></ol><p>Or walk past the gate camera, it knows you.</p>
+{% endcall %}
+</div>
+<p class="hint">This profile opens only on your own phone. Nobody else can see or change it.</p>
+{% endblock %}

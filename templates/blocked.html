@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Blocked alerts{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('incidents') }}">{{ icon('left') }}Incidents</a></p>
+<div class="head"><h1>Blocked alerts</h1></div>
+<p class="lead">A blocked alert makes no sound and shows no message. The incident is still recorded with its snapshot and clip.</p>
+{% if mutes %}
+<table class="table"><thead><tr><th>Alert</th><th>Camera</th><th>Blocked until</th><th>By</th><th><span class="sr">Action</span></th></tr></thead><tbody>
+{% for m in mutes %}<tr><td><strong>{{ mute_name(m.kind) }}</strong></td><td data-label="Camera">{% if m.camera_id %}{% for c in cameras if c.id == m.camera_id %}{{ c.code }}, {{ c.place }}{% else %}Deleted camera{% endfor %}{% else %}All cameras{% endif %}</td>
+<td data-label="Blocked until" class="num">{{ m.until|when(false) if m.until else 'Somebody unblocks it' }}</td><td data-label="By"><span>{{ m.by_user }}<small class="num">{{ m.created_at|when(false) }}</small></span></td>
+<td class="right"><form method="post" action="{{ url_for('unblock', number_=m.id) }}" data-ajax="reload"><input type="hidden" name="token" value="{{ token() }}"><button class="btn btn-small">{{ icon('bell') }}Unblock</button></form></td></tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty"><h2>No alert is blocked</h2><p>When one type of alert comes again and again, open that incident and choose Block, or use the form below.</p></div>{% endif %}
+<form class="panel form block-form" method="post" action="{{ url_for('block') }}" data-ajax="reload"><input type="hidden" name="token" value="{{ token() }}"><h2>Block an alert</h2>
+<div class="fields three"><label class="field">Alert<select name="kind">{% for k, title in kinds %}<option value="{{ k }}">{{ title }}</option>{% endfor %}</select></label>
+<label class="field">Camera<select name="camera"><option value="">All cameras</option>{% for c in cameras %}<option value="{{ c.id }}">{{ c.code }}, {{ c.place }}</option>{% endfor %}</select></label>
+<label class="field">For how long<select name="time"><option value="hour">1 hour</option><option value="today">Until the end of the day</option>{% if is_admin %}<option value="open">Until somebody unblocks it</option>{% endif %}</select></label></div>
+<p class="hint">Fight, fallen person, call for help, weapon and fire can be blocked until the end of the day at most.</p><p class="form-result" role="status"></p><div class="actions"><button class="btn btn-main">Block</button></div></form>
+{% if often %}<section class="panel"><h2>Quiet by itself today</h2><p>The same medium alert came more than 3 times in 15 minutes. The next ones were only recorded.</p><ul class="plain-list">{% for r in often %}<li><a href="{{ url_for('incident', number_=r.last) }}">{{ r.title }}, {{ r.camera_code }}</a> <span class="muted num">{{ r.n }} recorded without an alert</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

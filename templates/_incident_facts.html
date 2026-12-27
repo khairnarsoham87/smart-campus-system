@@ -1,0 +1,27 @@
+{% import '_ui.html' as ui with context %}
+<div data-part="{{ url_for('incident', number_=row.id, part='facts') }}">
+<section class="panel facts">
+  <form method="post" action="{{ url_for('incident_review', number_=row.id) }}" data-ajax class="decide"><input type="hidden" name="token" value="{{ token() }}">
+    <p id="decide-label">{% if row.review == 'New' %}What is it really?{% elif row.review == 'Checking' %}{{ row.reviewed_by }} is checking this{% else %}Reviewed by {{ row.reviewed_by }}{% endif %}</p>
+    <div class="decide-buttons" role="group" aria-labelledby="decide-label">
+    {% for value, label, image in [('Real','Confirmed','check'),('False alarm','False alarm','cross'),('Checking','Checking','search')] %}<button class="btn{{ ' btn-main' if value == 'Real' and row.review in ('New', 'Checking') }}" name="review" value="{{ 'New' if row.review == value else value }}" aria-pressed="{{ 'true' if row.review == value else 'false' }}">{{ icon(image) }}{{ label }}</button>{% endfor %}</div>
+  </form>
+  <dl class="fact-list num">
+    <div><dt>{{ 'What was reported' if row.by_user else 'What the AI saw' }}</dt><dd>{{ row.details or 'Nothing written' }}</dd></div>
+    <div><dt>Number</dt><dd>{{ row.id }}</dd></div>
+    <div><dt>Camera</dt><dd>{{ row.camera_code }}, {{ row.place }}</dd></div>
+    <div><dt>Severity</dt><dd>{{ row.severity }}</dd></div>
+    <div><dt>Started</dt><dd>{{ row.started_at|when }}</dd></div>
+    <div><dt>Ended</dt><dd>{{ row.ended_at|when if row.state == 'ended' else 'Still active' }}</dd></div>
+    {% if not row.by_user or row.state == 'active' or duration(row) >= 1 %}<div><dt>Duration</dt><dd>{% if row.state == 'active' %}<span data-since="{{ row.started_at|epoch }}">{{ duration(row)|span }}</span>{% else %}{{ duration(row)|span }}{% endif %}</dd></div>{% endif %}
+    <div><dt>Happened</dt><dd>{{ 'Once' if row.times == 1 else row.times ~ ' times' }}</dd></div>
+  </dl>
+</section>
+{% if not row.by_user %}<section class="panel block-panel">{% if blocked %}<h2>Alerts are blocked</h2><p>{{ mute_name(blocked.kind) }}{{ ' on ' ~ row.camera_code if blocked.camera_id else ' on all cameras' }}: only recorded{{ ' until ' ~ blocked.until[11:16] if blocked.until else ' until somebody unblocks it' }}.</p>
+  <form method="post" action="{{ url_for('unblock', number_=blocked.id) }}" data-ajax><input type="hidden" name="token" value="{{ token() }}"><button class="btn">{{ icon('bell') }}Unblock</button></form>
+  {% else %}<h2>Too many alerts like this?</h2><p>Block this type on {{ row.camera_code }}. It is still recorded, but nobody is disturbed.</p>
+  <form method="post" action="{{ url_for('block') }}" data-ajax class="block-buttons"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="incident" value="{{ row.id }}"><button class="btn" name="time" value="hour">{{ icon('quiet') }}1 hour</button><button class="btn" name="time" value="today">Today</button>{% if mute_open(mute_kind(row.rule, row.title)) %}<button class="btn" name="time" value="open">Until I unblock</button>{% endif %}</form>{% endif %}</section>{% endif %}
+{% include '_who_was_there.html' %}
+<section class="panel"><h2>History</h2><ol class="history">
+{% for n in notes %}<li><p><strong>{{ n.who }}</strong> <time class="muted num">{{ n.created_at|when }}</time></p><p>{{ n.text }}</p>{% if n.photo %}<a href="{{ url_for('media', name=n.photo) }}" target="_blank"><img src="{{ url_for('media', name=n.photo) }}" alt="Picture saved with this note"></a>{% endif %}</li>{% endfor %}</ol></section>
+</div>

@@ -1,0 +1,8 @@
+{# name, number and class: for the registration (own_id.py) and for the one own correction. f = what was written, kind = the group, or empty when it is chosen in the form #}
+<label class="field">First and last name<input name="name" required maxlength="60" data-need="name" autocomplete="name" value="{{ f.name or '' }}"></label>
+{{ ui.post_pick(f.post) }}
+<label class="field"><span data-for="student">Roll number</span><span data-for="staff support office service">Employee number</span><input name="number" required maxlength="20" data-need="number" autocomplete="off" autocapitalize="characters" value="{{ f.number or '' }}"></label>
+<div class="own-two" data-for="student"><label class="field">Course<select name="course" required><option value="">Choose</option>{% for c in COURSES %}<option {{ 'selected' if f.course == c }}>{{ c }}</option>{% endfor %}</select></label>
+<label class="field">Year<select name="year" required><option value="">Choose</option>{% for n, y in YEARS.items() %}<option value="{{ n }}" {{ 'selected' if f.year|string == n|string }}>{{ y }}</option>{% endfor %}</select></label></div>
+<label class="field"><span data-for="student">Branch</span><span data-for="staff support office service">Department</span>{{ ui.branch_list(branches, offices, f.branch) }}</label>
+<label class="field">Mobile number<input name="phone" type="tel" inputmode="numeric" required data-need="phone" autocomplete="tel-national" value="{{ f.phone or '' }}"><span class="hint">10 digits, without +91. Only the college office sees it.</span></label>

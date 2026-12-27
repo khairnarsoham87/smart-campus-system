@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Main gate{% endblock %}
+{% block main %}
+<div class="head"><h1>Main gate</h1>{% if phone_on %}<button class="btn push" type="button" data-open="#phone">{{ icon('phone') }}Scan cards with a phone</button>{% endif %}<a class="btn{{ ' push' if not phone_on }}" href="{{ url_for('gate_board') }}">{{ icon('full') }}Screen for the gate</a><button class="btn" type="button" data-open="#visitor">{{ icon('plus') }}New visitor pass</button></div>
+{% if not total %}<p class="notice">{{ icon('people') }}<span>Nobody is in the register yet. {% if is_admin %}<a href="{{ url_for('people') }}">Add students and staff</a>{% else %}An administrator adds students and staff under People.{% endif %}</span></p>{% endif %}
+{% include '_leaves.html' %}
+<section class="panel face-scan"{% if face_on and scan_cameras %} data-faces="{{ url_for('gate_faces') }}"{% endif %}>
+  <div class="block-head"><div><h2>Face scan</h2><p class="muted">{% if face_on and scan_cameras %}People with a saved face need no card and no number. <span class="num">{{ with_face }} of {{ total }}</span> {{ 'has' if with_face == 1 else 'have' }} one.{% else %}People walk past a camera and are entered by their face, many at the same time.{% endif %}</p></div>{% if is_admin and face_on %}<button class="btn" type="button" data-open="#gate-camera">{{ icon('camera') }}{{ 'Change camera' if scan_cameras else 'Connect a camera' }}</button>{% endif %}</div>
+  {% if not face_on %}<p class="notice">{{ icon('user') }}<span>Face recognition is switched off. {% if is_admin %}<a href="{{ url_for('settings') }}#detection">Open Settings</a>{% else %}An administrator can switch it on in Settings.{% endif %}</span></p>
+  {% elif not scan_cameras %}<div class="scan-none">{{ icon('camera') }}<p><strong>No camera scans faces yet</strong><span>{% if is_admin %}Connect a USB webcam, a phone, or a camera that is already there.{% else %}An administrator has to connect a camera here.{% endif %}</span></p></div>
+  {% else %}<div class="scan-body"><div class="scan-tiles{{ ' is-many' if scan_cameras|length > 1 }}">{% for c in scan_cameras %}<figure class="tile" data-camera="{{ c.id }}"{% if c.webcam %} data-webcam="1"{% endif %}><div class="tile-screen"><img data-live="{{ c.id }}" alt="Live picture of {{ c.code }}, {{ c.place }}" hidden><div class="tile-message"></div><a class="tile-alert" hidden></a></div><figcaption><strong>{{ c.code }}</strong><span class="tile-place">{{ c.place }}{{ ', exit' if c.role == 'exit' }}</span><span class="tile-people num" data-people></span>{{ ui.camstate(first_state.cameras|selectattr('id', 'equalto', c.id)|first) }}</figcaption></figure>{% endfor %}</div>
+  <div class="scan-now" role="status" aria-live="polite" data-none="{{ 'Look straight into the camera for a moment. The name appears here.' if with_face else 'No face is saved yet. Add photos on the People page, or type an ID below and take a photo.' }}"></div></div>{% endif %}
+{% if is_admin and face_on %}{% for c in named_gate %}<div class="notice scan-hint">{{ icon('camera') }}<span><strong>{{ c.code }}, {{ c.place }}</strong> only shows names. It does not enter anybody yet.</span><form method="post" action="{{ url_for('gate_camera') }}" data-ajax="reload"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="type" value="added"><input type="hidden" name="camera" value="{{ c.id }}"><button class="btn btn-small">Scan faces here too</button></form></div>{% endfor %}{% endif %}
+</section>
+<section class="panel gate-desk" data-gate data-check="{{ url_for('gate_check') }}" data-waiting-url="{{ url_for('phone_waiting', code='CODE') }}" data-photo-url="{{ url_for('gate_photo', code='CODE') }}">
+  <div class="gate-scan">
+    <div><h2>ID card or number</h2><p class="muted">For somebody whose face is not known.</p></div>
+    <fieldset class="gate-way"><legend>This scan is an</legend><label><input type="radio" name="way" value="in" checked>Entry</label><label><input type="radio" name="way" value="out">Exit</label></fieldset>
+    <form class="gate-form"><label class="field">ID, roll number or card scanner<input name="code" autocomplete="off" autocapitalize="characters" placeholder="ST-00001"></label><button class="btn btn-main">Check</button></form>
+    {% if cameras %}<div class="gate-form"><label class="field">Scan with camera<select data-gate-camera>{% for c in cameras %}<option value="{{ c.id }}">{{ c.code }}, {{ c.place }}</option>{% endfor %}</select></label><button class="btn" type="button" data-gate-start aria-pressed="false">{{ icon('qr') }}<span>Start scanning</span></button></div>{% endif %}
+    <div class="gate-view" hidden><img alt="Camera picture for scanning"><p>Hold the QR code about 20 cm from the camera</p></div>
+    <p class="gate-step" role="status" hidden></p>
+    <div class="gate-ask" hidden><p>Ask first: may the system remember this face? It is saved as numbers on this computer only, and can be deleted at any time.</p><button class="btn" type="button">{{ icon('user') }}<span>Agreed, save face</span></button></div>
+  </div>
+  <div class="gate-result" role="status" aria-live="assertive"><div class="gate-empty">{{ icon('qr') }}<p>Scan a card or type an ID. The name and photo appear here.</p></div></div>
+</section>
+{% if phone_on and self_on %}{% include '_enter_code.html' %}{% endif %}
+{% include '_gate.html' %}
+{% if face_on %}{{ ui.face_dialog(photo_cameras, "gate") }}{% endif %}
+{% if is_admin %}<dialog id="gate-camera" class="dialog"><h2>Camera for the face scan</h2>
+{% if gate_cameras %}<ul class="gate-visitors">{% for c in gate_cameras %}<li><span><strong>{{ c.code }}</strong><small>{{ c.place }}, scans now</small></span><form method="post" action="{{ url_for('gate_camera') }}" data-ajax="reload"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="camera" value="{{ c.id }}"><button class="btn btn-small" aria-label="Stop the face scan with {{ c.code }}">Stop face scan</button></form></li>{% endfor %}</ul>{% endif %}
+<form method="post" action="{{ url_for('gate_camera') }}" data-ajax="reload" data-kinds="type"><input type="hidden" name="token" value="{{ token() }}">
+<fieldset class="types"><legend>{{ 'Add another one' if gate_cameras else 'Which camera?' }}</legend>{% for k, v in [('webcam','USB webcam'),('phone','Phone')] + ([('added','Camera already here')] if other_cameras else []) %}<label class="choice"><input type="radio" name="type" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ v }}</span></label>{% endfor %}</fieldset>
+<fieldset class="group" data-for="webcam"><label class="field">Webcam<select name="index">{% for n, name, used in webcams %}<option value="{{ n }}">{{ name }}{% if used %}, now {{ used }}{% endif %}</option>{% endfor %}</select></label><p class="hint">Plug it in first. If the wrong picture appears, choose the next one.</p></fieldset>
+<fieldset class="group" data-for="phone"><label class="field">Address on the screen of the phone<input name="host" required placeholder="192.168.1.5:8080" autocomplete="off" spellcheck="false"></label><p class="hint">First time? <a href="{{ url_for('phones_connect') }}">How to use a phone as a camera</a></p></fieldset>
+{% if other_cameras %}<fieldset class="group" data-for="added"><label class="field">Camera<select name="camera">{% for c in other_cameras %}<option value="{{ c.id }}">{{ c.code }}, {{ c.place }}</option>{% endfor %}</select></label></fieldset>{% endif %}
+<p class="hint">Put the camera at eye height, with light on the faces and not behind them.</p>
+<p class="form-result" role="status" data-reply></p>
+<div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-main">Use this camera</button></div></form></dialog>{% endif %}
+<dialog id="phone" class="dialog"><h2>Scan cards with a phone</h2>{% set scanner = scanner_code() if phone_on else None %}
+  {% if scanner %}<p>Only for security. Scan this code with the phone, then sign in with the ID number and the password.</p><img class="phone-code" src="{{ scanner.image }}" alt="Code that opens the scanner page">
+  <p class="share-link"><input class="num" value="{{ scanner.address }}" readonly aria-label="Link for the phone of security"></p>
+  <p class="actions phone-send"><button class="btn" type="button" data-copy="{{ scanner.address }}">{{ icon('copy') }}<span>Copy link</span></button><a class="btn" href="https://wa.me/?text={{ ('Scanner for the main gate, only for security: ' ~ scanner.address)|urlencode }}" target="_blank" rel="noopener noreferrer">{{ icon('send') }}WhatsApp</a></p>
+  <ul class="phone-rules"><li>Every guard has an own account. {% if is_admin %}You make it in <a href="{{ url_for('settings') }}#users">Settings, Users</a>.{% else %}An administrator makes it.{% endif %}</li><li>One account works on one phone only.</li><li>The phone can scan cards and raise an emergency, nothing else.</li></ul>
+  {% if scanner.near %}<p class="hint num break">No internet in the college? In the Wi-Fi this address works too: {{ scanner.near }}. The device has to be released first.</p>{% elif not everywhere() %}<p class="hint">The phone has to be in the Wi-Fi of the college.</p>{% endif %}
+  {% else %}<p>This computer is in no network now. Connect it to the college network, then open this page again.</p>{% endif %}
+  <div class="actions"><button class="btn btn-main" type="button" data-close>Done</button></div></dialog>
+<dialog id="visitor" class="dialog"><form method="post" action="{{ url_for('gate_visitor') }}"><input type="hidden" name="token" value="{{ token() }}"><h2>New visitor pass</h2><p>Check an identity card first. The pass is counted as an entry at once.</p>
+  <label class="field">Full name<input name="name" required minlength="2" maxlength="60" autocomplete="off"></label><label class="field">Phone number<input name="phone" type="tel" required inputmode="numeric" autocomplete="off" data-need="phone"></label><label class="field">Meets whom, and why<input name="meets" required maxlength="80" autocomplete="off"></label>
+  <label class="field">Valid for<select name="hours">{% for h in (1, 2, 4, 8) %}<option value="{{ h }}" {{ 'selected' if h == 2 }}>{{ h }} hour{{ 's' if h > 1 }}</option>{% endfor %}</select></label>
+  <div class="actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-main">Make pass</button></div></form></dialog>
+{% endblock %}

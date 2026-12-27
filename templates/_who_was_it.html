@@ -1,0 +1,14 @@
+{# incident with a hidden face (hidden.py): the computer shows who was inside and what speaks for them, security decides #}
+<section class="panel who-was-it">
+{% macro choose(person) %}<form method="post" action="{{ url_for('incident_person', number_=row.id) }}" data-ajax="reload" data-ask="Was it {{ person.name }}?" data-ask-text="The attendance of {{ person.name }} shows it in red, and the incident is marked as confirmed." data-ask-yes="It was this person"><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="who" value="{{ person.code }}"><button class="btn btn-small">It was this person</button></form>{% endmacro %}
+{% macro other() %}<form method="post" class="other-person" action="{{ url_for('incident_person', number_=row.id) }}" data-ajax="reload"><input type="hidden" name="token" value="{{ token() }}"><label class="field">{{ 'Somebody else' if was or could_be else 'You know who it was' }}<input name="who" maxlength="60" required autocomplete="off" placeholder="Name, ID or roll number"></label><button class="btn">Save</button><p class="form-result" role="status" data-reply></p></form>{% endmacro %}
+{% if was %}<h2>Who was it</h2>
+<p><a href="{{ url_for('person_days', code=was.code) }}">{{ was.name }}</a> <span class="num muted">{{ was.code }}{% if was.team %}, {{ was.team }}{% endif %}</span></p>
+{{ other() }}
+{% else %}<h2>Who could it be?</h2>
+{% if could_be %}<p class="muted">{{ inside }} {{ 'person was' if inside == 1 else 'people were' }} inside and not seen anywhere else at this moment. Compare the pictures: these are hints, no proof.</p>
+<ul class="could-be">{% for c in could_be %}<li><span class="gate-photo">{% if c.person.photo %}<img src="{{ url_for('media', name=c.person.photo) }}" alt="Photo of {{ c.person.name }}">{% else %}{{ icon('user') }}{% endif %}</span><div><strong>{{ c.person.name }}</strong><small class="num">{{ c.person.code }}{% if c.person.team %}, {{ c.person.team }}{% endif %}</small><ul>{% for reason in c.why %}<li class="num">{{ reason }}</li>{% endfor %}</ul></div>{{ choose(c.person) }}</li>{% endfor %}</ul>
+{% elif inside %}<p class="muted">{{ inside }} {{ 'person was' if inside == 1 else 'people were' }} inside at this moment, and nothing speaks for one of them. Look at the clip and at the other cameras of this time.</p>
+{% else %}<p class="muted">Everybody who came in through the gate was seen somewhere else. It is probably somebody without a gate entry: look at the list <a href="{{ url_for('without_permission', day=row.started_at[:10]) }}">Without permission</a>.</p>{% endif %}
+{{ other() }}{% endif %}
+</section>

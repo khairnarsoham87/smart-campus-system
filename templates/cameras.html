@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Cameras{% endblock %}
+{% block main %}
+<div class="head"><h1>Cameras</h1><a class="btn push" href="{{ url_for('cameras_find') }}">{{ icon('search') }}Find cameras</a><a class="btn" href="{{ url_for('phones_connect') }}">{{ icon('phone') }}Connect phones</a><a class="btn btn-main" href="{{ url_for('camera_edit') }}">{{ icon('plus') }}Add camera</a></div>
+{% if rows %}
+<table class="table cameras-table">
+<thead><tr><th>Camera</th><th>Connection</th><th>Status</th><th class="right">Pictures</th><th>Active</th><th><span class="sr">Actions</span></th></tr></thead>
+<tbody>{% for c in rows %}
+<tr>
+  <td><div class="cam-cell"><span class="cam-thumb"><img data-live="{{ c.id }}" data-slow alt="" hidden>{{ icon('camera') }}</span><span><strong>{{ c.code }}{% if c.role != 'inside' %} <span class="tag tag-role">{{ {'gate':'Main gate','exit':'Exit'}[c.role] }}</span>{% endif %}</strong><form method="post" action="{{ url_for('camera_place', number_=c.id) }}" data-ajax data-auto><input type="hidden" name="token" value="{{ token() }}"><input class="inline-input" name="place" value="{{ c.place }}" required maxlength="60" aria-label="Place of {{ c.code }}" title="Click to change the place"></form></span></div></td>
+  <td data-label="Connection"><span>{{ c.type }}<small class="break">{{ c.address }}</small></span></td>
+  <td data-label="Status">{{ ui.camstate(c) }}</td>
+  <td data-label="Pictures" class="right num nowrap" data-fps="{{ c.id }}">{{ c.fps|round|int ~ ' per s' if c.status == 'online' else '-' }}</td>
+  <td data-label="Active"><form method="post" action="{{ url_for('camera_switch', number_=c.id) }}" data-ajax data-auto><input type="hidden" name="token" value="{{ token() }}">{{ ui.switch('on', c.is_on, c.code ~ ' switched on') }}</form></td>
+  <td class="right"><div class="row-actions"><a class="btn btn-small" href="{{ url_for('rules', camera=c.id) }}">{{ icon('rules') }}Rules</a><a class="btn btn-small" href="{{ url_for('camera_edit', number_=c.id) }}">{{ icon('edit') }}Edit</a>
+  <form method="post" action="{{ url_for('camera_delete', number_=c.id) }}" data-ask="Delete {{ c.code }}?" data-ask-text="The camera and its rules are removed. Its recordings are deleted. Its incidents, snapshots and clips stay." data-ask-yes="Delete camera"><input type="hidden" name="token" value="{{ token() }}"><button class="icon-btn" aria-label="Delete {{ c.code }}" title="Delete">{{ icon('delete') }}</button></form></div></td>
+</tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty"><h2>No cameras yet</h2><p>Let the system find the CCTV cameras of the network, or add a camera, a phone or the webcam of this laptop by hand.</p><a class="btn btn-main" href="{{ url_for('cameras_find') }}">{{ icon('search') }}Find cameras</a> <a class="btn" href="{{ url_for('camera_edit') }}">{{ icon('plus') }}Add camera</a></div>{% endif %}
+{% endblock %}

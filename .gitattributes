@@ -1,0 +1,4 @@
+# Batch files need Windows line ends, also in the ZIP file of GitHub
+*.bat -text
+*.pt binary
+*.onnx binary

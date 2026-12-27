@@ -1,0 +1,2 @@
+{% import '_ui.html' as ui with context %}
+<header class="incident-head" data-part="{{ url_for('incident', number_=row.id, part='head') }}"><h1>{{ row.title }}</h1><div class="tags">{{ ui.severity(row) }}</div><p class="muted">{{ row.place }}, {{ row.camera_code }}</p>{% if advice and row.review in ('New', 'Checking') %}<p class="advice"><strong>What to do now</strong>{{ advice }}</p>{% endif %}</header>

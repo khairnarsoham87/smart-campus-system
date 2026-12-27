@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Incident {{ row.id }}, {{ row.title }}</title>
+<style>
+body { max-width: 820px; margin: 0 auto; padding: 32px 24px; color: #12212B; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+h1 { margin: 16px 0 4px; font-size: 24px; } h2 { margin: 32px 0 8px; font-size: 17px; }
+header { display: flex; justify-content: space-between; gap: 24px; padding-bottom: 12px; border-bottom: 1px solid #12212B; }
+table { width: 100%; border-collapse: collapse; } th, td { padding: 7px 12px 7px 0; border-bottom: 1px solid #D9DFE4; text-align: left; vertical-align: top; } th { width: 170px; font-weight: 600; }
+video, img { display: block; max-width: 100%; margin: 16px 0; background: #0B1217; } code { font-size: 12px; overflow-wrap: anywhere; } .soft { color: #51606E; }
+.signs { display: flex; gap: 48px; margin-top: 72px; } .signs span { flex: 1; padding-top: 8px; border-top: 1px solid #12212B; }
+@media print { video { display: none; } }
+</style></head><body>
+<header><div><strong>{{ college or app_name }}</strong><br>{{ app_name }} surveillance system</div><div>Saved {{ now|full }}<br>by {{ user.name }}</div></header>
+<h1>{{ row.title }}</h1>
+<p class="soft">Incident {{ row.id }}{{ ', test' if row.is_test }}{{ ', saved for: ' ~ why if why }}</p>
+{% set names = prints|map(attribute=0)|list %}
+{% if 'clip.mp4' in names %}<video controls src="clip.mp4"{% if 'snapshot.jpg' in names %} poster="snapshot.jpg"{% endif %}></video>{% endif %}
+{% if 'snapshot.jpg' in names %}<img src="snapshot.jpg" alt="Snapshot of the incident">{% endif %}
+<table><tbody>
+{% for k, v in [('Camera', row.camera_code), ('Place', row.place), ('Severity', row.severity), ('Started', row.started_at|full), ('Ended', row.ended_at|full if row.state == 'ended' else 'Still active'), ('Clip starts', row.clip_start|full if row.clip_start else 'No clip'), ('Happened', 'Once' if row.times == 1 else row.times ~ ' times'), ('Reported by', row.by_user or 'The AI of the camera system'), ('What was reported' if row.by_user else 'What the AI saw', row.details or 'Nothing written'), ('Review', REVIEWS[row.review] ~ (' by ' ~ row.reviewed_by if row.reviewed_by else ''))] %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+{% endfor %}</tbody></table>
+<h2>History</h2>
+<table><tbody>{% set ns = namespace(n=0) %}{% for n in notes %}<tr><th>{{ n.created_at|full }}</th><td><strong>{{ n.who }}:</strong> {{ n.text }}{% if n.photo %}{% set ns.n = ns.n + 1 %}{% if 'picture-%d.jpg' % ns.n in names %}<img src="picture-{{ ns.n }}.jpg" alt="Picture saved with this note" width="220">{% endif %}{% endif %}</td></tr>{% endfor %}</tbody></table>
+<h2>Files</h2>
+<table><tbody>{% for name, code, bytes in prints %}<tr><th>{{ name }}</th><td>{{ bytes|size }}<br><code>SHA-256 {{ code }}</code></td></tr>{% endfor %}</tbody></table>
+<p class="soft">The same fingerprints are in SHA256.txt. To check on Windows that a file was not changed, run: certutil -hashfile clip.mp4 SHA256. All times are the clock of the computer in the college.</p>
+<p class="soft">{{ 'This incident was reported by a person, not by the AI.' if row.by_user else 'The AI only marks possible incidents. The review above was made by a person.' }} For a court, the person in charge of this computer also signs a certificate for electronic records (Section 63, Bharatiya Sakshya Adhiniyam 2023). Ask the police which form they need.</p>
+<div class="signs"><span>Security officer</span><span>Head of department</span></div>
+</body></html>

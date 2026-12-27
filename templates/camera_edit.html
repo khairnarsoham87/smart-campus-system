@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit ' ~ row.code if row else 'Add camera' }}{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('cameras') }}">{{ icon('left') }}Cameras</a></p>
+<h1>{{ 'Edit ' ~ row.code if row else 'Add camera' }}</h1>
+{% if error %}<p class="notice notice-error" role="alert">{{ icon('incident') }}<span>{{ error }}</span></p>{% endif %}
+{% if not row %}<p class="notice">{{ icon('search') }}<span>Many cameras, or you do not know the address? <a href="{{ url_for('cameras_find') }}">Let the system find the cameras in the network</a></span></p>{% endif %}
+<div class="two">
+<form method="post" class="panel form" id="camera-form" autocomplete="off">
+  <input type="hidden" name="token" value="{{ token() }}">{% if row %}<input type="hidden" name="id" value="{{ row.id }}">{% endif %}
+  <div class="fields"><label class="field short">Code<input name="code" required maxlength="20" value="{{ data.code }}"></label>
+  <label class="field">Place<input name="place" required maxlength="60" value="{{ data.place }}" placeholder="Main gate"></label></div>
+  <fieldset class="types"><legend>Camera type</legend>
+  {% for key, label in types.items() %}<label class="choice"><input type="radio" name="type" value="{{ key }}" {{ 'checked' if data.type == key }}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+  <fieldset class="group" data-for="auto cpplus hikvision uniview tapo reolink phone">
+    <div class="fields"><label class="field">IP address<input name="host" required value="{{ data.host }}" placeholder="192.168.1.20" spellcheck="false"></label>
+    <label class="field short">Port<input name="port" inputmode="numeric" value="{{ data.port }}"></label></div>
+    <p class="hint" data-for="auto">The system asks the camera itself for its video address (ONVIF). Works with almost every CCTV brand. Port is 80 for most cameras.</p>
+    <p class="hint" data-for="tapo">In the Tapo app open the camera, Advanced settings, Camera account, and make a user name and password there.</p>
+    <p class="hint" data-for="phone">Open IP Webcam on the phone and press Start server. The address and port are shown on its screen. Phone and computer need the same Wi-Fi. <a href="{{ url_for('phones_connect') }}">Several phones, step by step</a></p>
+  </fieldset>
+  <fieldset class="group" data-for="auto cpplus hikvision uniview tapo reolink">
+    <div class="fields"><label class="field">User name<input name="user" required value="{{ data.user }}" placeholder="admin" autocomplete="off" spellcheck="false"></label>
+    <label class="field">Password<input name="password" type="password" autocomplete="new-password" placeholder="{{ 'Saved, leave empty to keep' if data.has_password }}"></label></div>
+    <div class="fields"><label class="field short" data-for="auto cpplus hikvision uniview reolink">Channel<input name="channel" type="number" min="1" max="256" value="{{ data.channel }}"></label>
+    <label class="field">Picture stream<select name="stream"><option value="sub" {{ 'selected' if data.stream != 'main' }}>Sub stream, faster</option><option value="main" {{ 'selected' if data.stream == 'main' }}>Main stream, sharper</option></select></label></div>
+    <p class="hint" data-for="auto cpplus hikvision uniview reolink">A single camera is channel 1. On a recorder (DVR or NVR) use the number of the camera. The main stream is better for faces, for example at the main gate.</p>
+    {% if not row %}<div data-for="auto cpplus hikvision uniview reolink"><label class="field short">Cameras to add<input name="count" type="number" min="1" max="64" value="1"></label><p class="hint">For a recorder: 8 adds this channel and the next 7 in one step.</p></div>{% endif %}
+  </fieldset>
+  <fieldset class="group" data-for="webcam">
+    <label class="field">Webcam<select name="index">{% for n in range(webcams) %}<option value="{{ n }}" {{ 'selected' if data.index == n|string }}>{{ n }}{{ {0: ', the built-in webcam', 1: ', first USB webcam', 2: ', second USB webcam'}.get(n, ', USB webcam ' ~ n) }}</option>{% endfor %}</select></label>
+  </fieldset>
+  <fieldset class="group" data-for="other">
+    <label class="field">Address<input name="address" required value="{{ data.address }}" placeholder="rtsp://user:password@192.168.1.20:554/stream" spellcheck="false"></label>
+    <p class="hint">An rtsp:// or http:// address, or the path of a video file on this computer.{% if data.has_password %} The saved password is shown as *** and is kept.{% endif %}</p>
+  </fieldset>
+  <fieldset class="types"><legend>What this camera sees</legend>
+  {% for key, label in ROLES.items() %}<label class="choice"><input type="radio" name="role" value="{{ key }}" {{ 'checked' if data.role == key }}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+  <p class="hint">At the main gate, people with a saved face are entered while they walk past, many at the same time. An exit camera writes the exit in the same way, so choose it only if nobody walks in there.</p>
+  <label class="check"><input type="checkbox" name="record" value="1" {{ 'checked' if data.record }}>Keep recordings of this camera</label>
+  <div class="actions"><button class="btn btn-main">{{ 'Save changes' if row else 'Save camera' }}</button><button class="btn" type="button" data-test="{{ url_for('camera_test') }}">Test connection</button><a class="btn btn-plain" href="{{ url_for('cameras') }}">Cancel</a></div>
+</form>
+<section class="test" aria-live="polite"><div class="test-screen" id="test-screen"><p>Press Test connection to see the picture of this camera before you save.</p></div><p id="test-result" class="test-result"></p></section>
+</div>
+{% endblock %}

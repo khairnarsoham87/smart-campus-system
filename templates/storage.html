@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Storage{% endblock %}
+{% block main %}
+{% import '_ui.html' as ui with context %}
+{% set used = use.clips + use.pictures %}{% set most = limit * 1024 ** 3 %}
+<p class="back"><a href="{{ url_for('settings') }}#clips">{{ icon('left') }}Settings</a></p>
+<div class="head"><h1>Storage</h1><a class="btn" href="{{ url_for('incidents', test=1) }}">Choose single incidents</a></div>
+<section class="panel storage"><h2>Incidents: {{ used|size }} of {{ limit }} GB used</h2>
+<div class="storage-bar" role="img" aria-label="Clips {{ use.clips|size }}, pictures {{ use.pictures|size }}"><i class="is-clips" style="width:{{ [use.clips / most * 100, 100]|min }}%"></i><i class="is-pictures" style="width:{{ [use.pictures / most * 100, 100]|min }}%"></i></div>
+<p class="legend"><span><i class="is-clips"></i>Clips {{ use.clips|size }}</span><span><i class="is-pictures"></i>Pictures {{ use.pictures|size }}</span><span>{{ free|size }} free on this computer</span></p>
+<p class="hint">Files are deleted by themselves after {{ keep }} days, and the oldest ones earlier when {{ limit }} GB are full. Confirmed incidents are evidence and always stay. <a href="{{ url_for('settings') }}#clips">Change this</a></p>
+<p class="hint">{% if copy %}A copy of the database (people, entries, incidents) is made every day in data\backup. Newest copy: {{ copy }}. The last 7 are kept.{% else %}A copy of the database is made every day while the AI engine runs. There is none yet.{% endif %}</p></section>
+<section class="panel storage"><h2>Recordings: {{ tape.bytes|size }} of {{ tape_most }} GB used</h2>
+<div class="storage-bar" role="img" aria-label="Recordings {{ tape.bytes|size }}"><i class="is-clips" style="width:{{ [tape.bytes / tape_most / 1024 ** 3 * 100, 100]|min }}%"></i></div>
+<p class="hint">{% if tape.films %}{{ '%.1f'|format(tape.hours) }} hours of all cameras together. They are deleted by themselves after {{ tape_days }} day{{ 's' if tape_days != 1 }}, and the oldest ones earlier when the space is full.{% else %}Nothing is recorded yet.{% endif %} <a href="{{ url_for('settings') }}#recording">Change this</a></p></section>
+<section class="panel"><h2>Make space now</h2>
+<div class="free-row"><div><h3>Recordings</h3><p>{{ tape.films }} film{{ 's' if tape.films != 1 }}, {{ tape.bytes|size }}. Incidents and their clips stay.</p></div>
+{% if tape.films %}<form method="post" action="{{ url_for('recordings_delete') }}" data-ask="Delete all recordings?" data-ask-text="All recorded video of all cameras is removed for good. Incidents and their clips stay." data-ask-yes="Delete recordings"><input type="hidden" name="token" value="{{ token() }}"><button class="btn btn-remove">{{ icon('delete') }}Delete recordings</button></form>{% endif %}</div>
+<div class="free-row"><div><h3>Test incidents</h3><p>{{ use.test.count }} incident{{ 's' if use.test.count != 1 }}, {{ use.test.bytes|size }}. The complete records are deleted.</p></div>
+{{ ui.free_button('test', use.test, 'Delete test incidents', 'Delete all ' ~ use.test.count ~ ' test incidents?', 'Records, snapshots and clips are removed for good. Real incidents stay.', days) }}</div>
+<div class="free-row"><div><h3>False alarms</h3><p>{{ use.false.count }} with files, {{ use.false.bytes|size }}. Only snapshots and clips are deleted, the records stay for the reports.</p></div>
+{{ ui.free_button('false', use.false, 'Delete files', 'Delete the files of ' ~ use.false.count ~ ' false alarms?', 'Snapshots and clips are removed for good. The records stay.', days) }}</div>
+<div class="free-row"><div><h3>Old incidents</h3><p>{{ use.old.count }} older than {{ days }} days, {{ use.old.bytes|size }}. Only snapshots and clips are deleted. Confirmed ones stay.</p>
+<form class="days" action="{{ url_for('storage') }}"><label>Older than <input type="number" name="days" min="1" max="365" value="{{ days }}"> days</label><button class="btn btn-small">Show</button></form></div>
+{{ ui.free_button('old', use.old, 'Delete files', 'Delete the files of ' ~ use.old.count ~ ' old incidents?', 'Snapshots and clips older than ' ~ days ~ ' days are removed for good. The records stay.', days) }}</div>
+<div class="free-row"><div><h3>Confirmed incidents</h3><p>{{ use.real.count }} incident{{ 's' if use.real.count != 1 }}, {{ use.real.bytes|size }}. Evidence. Open one to delete it.</p></div><a class="btn" href="{{ url_for('incidents', review='Real') }}">Show them</a></div>
+</section>
+{% endblock %}

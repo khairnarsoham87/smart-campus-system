@@ -1,0 +1,12 @@
+{% extends 'phone_base.html' %}
+{% block title %}Connect this device{% endblock %}
+{% block sub %}Pages of the administrator{% endblock %}
+{% block main %}<h1>Connect this device</h1>
+<p>Only once on each phone or computer. Then you sign in with email and password.</p>
+{% if error %}<p class="notice notice-error" role="alert">{{ icon('incident') }}<span>{{ error }}</span></p>{% endif %}
+<form method="post" class="form"><input type="hidden" name="token" value="{{ token() }}">
+  <label class="field">Code<input class="code-field num" name="code" required maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" data-from-link></label>
+  <button class="btn btn-main btn-big">Connect</button></form>
+<h2>Where is the code?</h2>
+<ol class="plain-steps"><li>Sign in as administrator on the college computer, or on a phone that is connected already.</li><li>Open Settings, then Admin from anywhere.</li><li>Press Connect a device. The code is good for 15 minutes.</li></ol>
+<p class="hint">Student or staff? <a href="{{ url_for('phone_me') }}">Open your own ID</a></p>{% endblock %}

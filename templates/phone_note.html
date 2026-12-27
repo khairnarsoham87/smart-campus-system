@@ -1,0 +1,5 @@
+{% extends 'phone_base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block main %}<h1>{{ title }}</h1><p>{{ text }}</p>
+{% if link %}<a class="btn btn-main btn-big" href="{{ link }}">{{ label }}</a>{% endif %}
+{% if button %}<form method="post"><input type="hidden" name="token" value="{{ token() }}"><button class="btn btn-main btn-big">{{ button }}</button></form>{% endif %}{% endblock %}

@@ -1,0 +1,8 @@
+{# names in an incident: who was in front of the camera (engine._keep_people), and where somebody without an entry went (strangers.py) #}
+{% macro person(p, small) %}<a class="cam-cell person-link" href="{{ url_for('person_days', code=p.code) }}"><span class="gate-photo">{% if p.photo %}<img src="{{ url_for('media', name=p.photo) }}" alt="">{% else %}{{ icon('user') }}{% endif %}</span><span><strong>{{ p.name }}</strong><small class="num">{{ p.code }}{% if p.team %}, {{ p.team }}{% endif %}</small>{% if small %}<small class="num">{{ small }}</small>{% endif %}</span></a>{% endmacro %}
+{% if there %}<section class="panel"><h2>Who was there</h2>
+<ul class="there-list">{% for p in there %}<li>{{ person(p, 'Mobile ' ~ p.phone if p.phone else '') }}</li>{% endfor %}</ul>
+{% if row.rule != 'unverified' %}<p class="hint">These people were in the marked place, and their face was known. The camera does not know who did what: look at the clip, then decide.</p>{% endif %}</section>{% endif %}
+{% if path %}<section class="panel"><h2>Where the person was</h2>
+{% for number, stays in path %}<div class="there-path"><strong class="num">#{{ number }}</strong><ol class="num">{% for s in stays[-8:] %}<li>{{ s.from_at[11:16] }}{% if s.to_at[11:16] != s.from_at[11:16] %} to {{ s.to_at[11:16] }}{% endif %}, {{ s.camera_code }}, {{ s.place }}</li>{% endfor %}</ol></div>{% endfor %}
+<p class="hint">The number is above the head on every camera. Press False alarm when this person may be here: the red box goes away.</p></section>{% endif %}

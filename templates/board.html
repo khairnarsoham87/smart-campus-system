@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Screen for the gate{% endblock %}
+{% block body %}is-live{% endblock %}
+{% block main %}
+<div class="live board" id="board">
+  <div class="live-head"><h1>{{ college or app_name }}</h1><time class="board-clock num" data-clock="short"></time><button class="btn btn-dark" data-fullscreen="#board">{{ icon('full') }}Full screen</button><a class="btn btn-dark" href="{{ url_for('gate') }}">Back</a></div>
+  <div class="board-body">
+  {% if cameras %}{% set c = cameras[0] %}<figure class="tile" data-camera="{{ c.id }}"><div class="tile-screen"><img data-live="{{ c.id }}" alt="Live picture of {{ c.code }}, {{ c.place }}" hidden><div class="tile-message"></div><a class="tile-alert" hidden></a></div><figcaption><strong>{{ c.place }}</strong><span class="tile-place"></span><span class="tile-people num" data-people></span>{{ ui.camstate(first_state.cameras|selectattr('id', 'equalto', c.id)|first) }}</figcaption></figure>
+  {% else %}<div class="board-empty board-none"><strong>No gate camera yet</strong><p>{% if is_admin %}Open Cameras, edit the camera at the gate and choose Main gate.{% else %}An administrator has to choose the gate camera under Cameras.{% endif %}</p></div>{% endif %}
+  <div class="board-side">{% include '_board.html' %}{% if self_on %}{% include '_enter_code.html' %}{% endif %}</div>
+  </div>
+  <p class="board-foot">Look at the camera while you walk past. Your name does not appear? Please show your ID card to security.</p>
+</div>
+{% endblock %}

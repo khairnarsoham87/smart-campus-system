@@ -1,0 +1,52 @@
+{% import '_ui.html' as ui with context %}
+<div data-part="{{ url_for('dashboard', part=1) }}">
+<section class="block">
+  <div class="block-head"><h2>Needs attention</h2>{% if total > attention|length %}<a href="{{ url_for('incidents', review='waiting') }}">All {{ total }} waiting</a>{% endif %}</div>
+  {% if attention %}
+  <div class="attention{{ ' attention-one' if attention|length == 1 }}">
+  {% for row in attention %}
+    <article class="case{{ ' case-high' if row.state == 'active' and row.severity == 'High' }}{{ ' case-wait' if row.state == 'active' and row.severity != 'High' }}">
+      <a class="case-picture" href="{{ url_for('incident', number_=row.id) }}" tabindex="-1">{{ ui.thumb(row) }}</a>
+      <div class="case-body">
+        <div class="tags">{{ ui.severity(row) }}</div>
+        <h3><a href="{{ url_for('incident', number_=row.id) }}">{{ row.title }}</a></h3>
+        <p>{{ row.place }}, {{ row.camera_code }}</p>
+        <p class="muted num">{{ row.started_at|when }}{% if row.state == 'active' %}, for <span data-since="{{ row.started_at|epoch }}">{{ duration(row)|span }}</span>{% endif %}{% if row.times > 1 %}, happened {{ row.times }} times{% endif %}</p>
+        {% if row.review in ('New', 'Checking') %}{{ ui.quick(row) }}{% else %}{{ ui.review(row.review) }}{% endif %}
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+  {% else %}
+  <div class="calm">{{ icon('check') }}<div><h3>Nothing needs your attention</h3><p>{% if copy %}This was the state when the college computer was switched off.{% elif not state.engine.ok %}The AI is not watching at this moment, see System below.{% elif last %}Every incident is reviewed. The last one was {{ last.started_at|when(false)|replace('Today', 'today')|replace('Yesterday', 'yesterday') }}.{% else %}No incident was recorded yet. New ones appear here by themselves, with a picture and a sound.{% endif %}</p></div></div>
+  {% endif %}
+  {% for r in noisy %}<div class="notice hintline">{{ icon('quiet') }}<span><strong>{{ r.title }}</strong> on {{ r.camera_code }} was a false alarm {{ r.n }} times in the last 24 hours.{% if is_admin %} <a href="{{ url_for('rules', camera=r.camera_id) }}">Change the rule</a>{% endif %}</span><form method="post" action="{{ url_for('block') }}" data-ajax><input type="hidden" name="token" value="{{ token() }}"><input type="hidden" name="incident" value="{{ r.last }}"><button class="btn btn-small" name="time" value="hour">Block for 1 hour</button></form></div>{% endfor %}
+  {% if blocked %}<p class="blocked-line">{{ icon('quiet') }}<span>Blocked: {% for m in blocked[:3] %}{{ mute_name(m.kind) }} ({{ codes.get(m.camera_id, 'all cameras') }}{{ ' until ' ~ m.until[11:16] if m.until }}){{ ', ' if not loop.last }}{% endfor %}{% if blocked|length > 3 %} and {{ blocked|length - 3 }} more{% endif %}. <a href="{{ url_for('blocked') }}">Show or unblock</a></span></p>{% endif %}
+</section>
+
+<section class="block">
+  <div class="block-head"><h2>Today</h2><div class="legend"><span><i class="mark-hot"></i>Active, high</span><span><i class="mark-wait"></i>Waiting for review</span><span><i class="mark-real"></i>Confirmed</span><span><i class="mark-false"></i>False alarm or blocked</span></div></div>
+  {% if lines %}
+  <div class="recorder" data-recorder tabindex="0" role="region" aria-label="Incidents of today on a 24-hour timeline">
+    <div class="recorder-inner">
+      <div class="recorder-row recorder-hours"><span></span><div>{% for h in range(0, 25, 2) %}<span class="num" style="left:{{ h / 24 * 100 }}%">{{ '%02d' % h }}</span>{% endfor %}</div></div>
+      {% for line in lines %}
+      <div class="recorder-row"><span class="recorder-name"><strong>{{ line.code }}</strong>{{ line.place }}</span>
+        <div class="track">{% for m in line.marks %}<a class="mark-{{ m.kind }}" style="left:{{ '%.3f' % m.left }}%;width:max(5px,{{ '%.3f' % m.width }}%)" href="{{ url_for('incident', number_=m.row.id) }}" title="{{ m.row.started_at|clock }}  {{ m.row.title }}" aria-label="{{ m.row.title }} at {{ m.row.started_at|clock }}"></a>{% endfor %}</div></div>
+      {% endfor %}
+      <div class="now-layer"><b data-now><time class="num" data-clock="short"></time></b></div>
+    </div>
+  </div>
+  {% else %}<div class="empty"><h3>No cameras yet</h3><p>Add a camera, then its day appears here.</p>{% if is_admin %}<a class="btn btn-main" href="{{ url_for('camera_edit') }}">{{ icon('plus') }}Add camera</a>{% endif %}</div>{% endif %}
+</section>
+
+<section class="block">
+  <div class="block-head"><h2>System</h2></div>
+  <dl class="status-row">
+    <div><dt>AI engine</dt><dd><span class="system is-{{ state.engine.level }}" data-engine><i></i><span>{{ state.engine.text }}</span></span></dd></div>
+    <div><dt>Cameras</dt><dd data-online-short>{{ state.online }} of {{ state.on }} online</dd></div>
+    <div><dt>Incidents today</dt><dd class="num">{{ state.today }}{% if tests %}<small><a href="{{ url_for('incidents', test=1) }}">and {{ tests }} test</a></small>{% endif %}</dd></div>
+    <div><dt>Waiting for review</dt><dd class="num">{{ state.waiting }}</dd></div>
+  </dl>
+</section>
+</div>

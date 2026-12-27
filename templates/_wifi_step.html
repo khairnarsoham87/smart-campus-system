@@ -1,0 +1,2 @@
+{# the first step for every phone: the right Wi-Fi (phone.py). w = wifi_code() #}
+{% if w.image %}Scan the Wi-Fi code. It connects the phone to <strong>{{ w.name }}</strong>.{% elif w.hotspot %}Connect the phone to the hotspot of this computer.{% elif w.name %}Connect the phone to the Wi-Fi <strong>{{ w.name }}</strong>. On mobile data the page does not open.{% else %}Connect the phone to the Wi-Fi of the college. On mobile data the page does not open.{% endif %}

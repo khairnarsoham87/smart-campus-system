@@ -1,0 +1,68 @@
+{% import '_ui.html' as ui with context %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} - {{ app_name }}</title>
+<link rel="icon" href="{{ static_url('icon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ static_url('app.css') }}">
+<script src="{{ static_url('valid.js') }}" defer></script><script src="{{ static_url('app.js') }}" defer></script>
+</head>
+<body class="{% block body %}{% endblock %}" data-token="{{ token() }}" {{ 'data-far' if far }} {{ 'data-copy' if copy }} data-app="{{ app_name }}" data-state='{{ first_state|tojson }}'>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="side" id="side" aria-label="Main">
+  <a class="brand" href="{{ url_for('dashboard') }}">
+    <img class="crest" src="{{ static_url('college/logo.png') }}" alt="" width="40" height="40">
+    <span><strong>{{ app_name }}</strong><small>{{ college or 'Surveillance and alerts' }}</small></span>
+  </a>
+  {% set links = [('dashboard','Dashboard','dashboard'),('live','Live','live'),('recordings','Recordings','tape'),('gate','Main gate','gate'),('attendance','Attendance','calendar'),('incidents','Incidents','incident'),('reports','Reports','report')] %}
+  <ul>
+  {% for end, label, image in links %}
+    <li><a href="{{ url_for(end) }}" {% if request.endpoint == end or (end == 'incidents' and request.endpoint in ('incident', 'blocked', 'incident_report')) or (end == 'attendance' and request.endpoint in ('person_days', 'without_permission', 'attendance_month_page')) %}aria-current="page"{% endif %}>{{ icon(image) }}{{ label }}{% if end == 'incidents' %}<span class="count" data-waiting title="Waiting for review" {{ 'hidden' if not first_state.waiting }}>{{ first_state.waiting }}</span>{% elif end == 'gate' %}<span class="count" data-asked title="Ask to leave the campus" {{ 'hidden' if not first_state.asked }}>{{ first_state.asked }}</span>{% elif end == 'attendance' %}<span class="count" data-home title="Ask to stay at home" {{ 'hidden' if not first_state.home }}>{{ first_state.home }}</span>{% endif %}</a></li>
+  {% endfor %}
+  </ul>
+  {% if is_admin %}
+  <p class="side-label">Administration</p>
+  <ul>
+  {% for end, label, image in [('cameras','Cameras','camera'),('rules','Rules','rules'),('people','People','people'),('activity','Activity','log'),('settings','Settings','settings')] %}
+    <li><a href="{{ url_for(end) }}" {% if request.endpoint == end or (end == 'cameras' and request.endpoint == 'camera_edit') or (end == 'people' and request.endpoint in ('class_teachers', 'people_waiting')) or (end == 'settings' and request.endpoint == 'storage') %}aria-current="page"{% endif %}>{{ icon(image) }}{{ label }}{% if end == 'people' %}<span class="count" data-joins title="New registrations wait for you" {{ 'hidden' if not first_state.joins }}>{{ first_state.joins }}</span>{% endif %}</a></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="side-user">
+    <a href="{{ url_for('account') }}" {% if request.endpoint == 'account' %}aria-current="page"{% endif %}>{{ icon('user') }}<span>{{ user.name }}<small>{{ 'Administrator' if is_admin else 'Security officer' }}</small></span></a>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="token" value="{{ token() }}"><button class="icon-btn" title="Sign out" aria-label="Sign out">{{ icon('exit') }}</button></form>
+  </div>
+</nav>
+<div class="page">
+  <header class="top">
+    <button class="icon-btn menu-btn" data-menu aria-label="Menu" aria-controls="side" aria-expanded="false">{{ icon('menu') }}</button>
+    <span class="system is-{{ first_state.engine.level }}" data-engine role="status"><i></i><span>{{ first_state.engine.text }}</span></span>
+    <span class="top-item" data-online>{{ first_state.online }} of {{ first_state.on }} cameras online</span>
+    <a class="top-alert" data-active href="{{ url_for('dashboard') }}" {{ 'hidden' if not first_state.active }}>{{ icon('incident') }}<span>{{ first_state.active }} active</span></a>
+    {% if test_mode %}<span class="tag tag-test">Test mode</span>{% endif %}
+    <button class="btn btn-small btn-alarm push" type="button" data-open="#emergency" aria-label="Emergency">{{ icon('siren') }}<span>Emergency</span></button>
+    <button class="icon-btn" data-sound aria-pressed="true" title="Alert sound"><span class="when-on">{{ icon('sound') }}</span><span class="when-off">{{ icon('mute') }}</span><span class="sr">Alert sound</span></button>
+    <time class="clock" data-clock></time>
+  </header>
+  {% if remind_password %}<p class="reminder">The first admin password is still in use. <a href="{{ url_for('account') }}">Change it</a></p>{% endif %}
+  {% if copy %}<p class="reminder" role="status">The college computer is off {{ copy_since() }}. You see the saved data. Changes are kept and reach the computer when it is on. Live cameras, alerts and videos work only while it is on.</p>{% endif %}
+  <div class="alarm-bar" data-alarm role="alert" hidden>{{ icon('incident') }}<a data-alarm-link href="{{ url_for('incidents') }}"><strong data-alarm-text></strong> Open incident</a><span data-alarm-hint hidden>Click anywhere to hear the alarm</span><button class="btn" type="button" data-alarm-stop>{{ icon('mute') }}Stop alarm</button></div>
+  <main id="main" tabindex="-1">
+    {% for kind, message in get_flashed_messages(with_categories=true) %}<p class="notice notice-{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ icon('check' if kind == 'ok' else 'incident') }}<span>{{ message }}</span></p>{% endfor %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+<div class="scrim" data-menu hidden></div>
+<dialog id="emergency" class="dialog"><form method="post" action="{{ url_for('emergency_now') }}" class="form" data-emergency><h2>Raise the emergency alarm</h2>
+  <p>Every open screen sounds the alarm until somebody has checked it. The phone of the head of security gets a message if Telegram is connected.</p>
+  <label class="field">Where<select name="camera" data-where><option value="" data-none>Choose the place</option>{% for c in alarm_places() %}<option value="{{ c.id }}">{{ c.place }} ({{ c.code }})</option>{% endfor %}<option value="" data-other>Another place</option></select></label>
+  <label class="field" data-other-place hidden>Place<input name="place" maxlength="60" placeholder="Canteen, behind building B"></label>
+  <label class="field">What happened<input name="text" maxlength="300" placeholder="Optional"></label>
+  <p class="form-result" role="status"></p>
+  <div class="actions"><button class="btn btn-danger">{{ icon('siren') }}Raise alarm</button><button class="btn" type="button" data-close>Cancel</button></div></form></dialog>
+<dialog id="ask" class="dialog"><form method="dialog"><h2></h2><p></p><div class="actions"><button class="btn" value="no">Cancel</button><button class="btn btn-danger" value="yes"></button></div></form></dialog>
+</body>
+</html>

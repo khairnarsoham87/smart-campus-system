@@ -1,0 +1,17 @@
+<section class="no-entry" data-part="{{ url_for('live', part=1) }}">
+{% if gate_used %}
+<h2>Without a gate entry today</h2>
+{% if red %}
+<p>They have a red box on every camera, and each of them gave an alert. Go there and ask for the ID card.</p>
+<ul>{% for one in red %}
+<li class="{{ 'is-here' if one.here }}{{ ' is-cleared' if one.cleared is not none }}">
+  <strong class="num">#{{ one.number }}</strong>
+  {% if one.person %}<span class="no-entry-who">{{ one.person.name }}<small class="num">{{ one.person.code }}, in the register</small></span>{% endif %}
+  <span class="no-entry-now">{% if one.cleared is not none %}{{ icon('check') }}<span>{% if one.cleared %}Entry found{% if one.name %}: {{ one.name }}{% endif %}{% else %}Marked as fine by security{% endif %}</span>
+    {% elif one.here %}{{ icon('user') }}<span>Now on {{ one.here|unique|join(', ') }}</span>{% else %}{{ icon('clock') }}<span class="num">Last seen {{ one.last|clock }}</span>{% endif %}</span>
+  <ol class="num">{% for s in one.stays[-4:] %}<li>{{ s.code }}, {{ s.place }}<small>{{ s.from }}{% if s.here %} until now{% elif s.to != s.from %} to {{ s.to }}{% endif %}</small></li>{% endfor %}</ol>
+</li>{% endfor %}</ul>
+<p><a href="{{ url_for('without_permission') }}">Open the list Without permission</a>{% if more %}<span class="num">, {{ more }} more earlier today</span>{% endif %}</p>
+{% else %}<p>Nobody so far. Somebody who did not come in through the gate gives an alert and gets a red box. This list shows on which cameras the person was.</p>{% endif %}
+{% endif %}
+</section>

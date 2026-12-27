@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Connect a device{% endblock %}
+{% block main %}
+<h1>Connect a device</h1>
+<section class="panel connect-device">
+  <img src="{{ image }}" alt="QR code that opens the administrator link with the code" width="220" height="220">
+  <div><h2>On the new phone or computer</h2>
+  <ol class="plain-steps"><li>Scan this QR code with the camera of the phone. Or open <strong class="num">{{ address }}</strong> and type the code.</li><li>Press Connect.</li><li>Sign in with your email and password.</li></ol>
+  <p class="code-big num">{{ code }}</p>
+  <p class="hint">Good for {{ minutes }} minutes and for one device. Show it to nobody else. After you leave this page it is not shown again.</p>
+  <p class="actions"><a class="btn" href="{{ url_for('settings') }}#devices">Back to Settings</a></p></div>
+</section>
+{% endblock %}

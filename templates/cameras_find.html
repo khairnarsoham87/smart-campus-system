@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Find cameras{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('cameras') }}">{{ icon('left') }}Cameras</a></p>
+<div class="head"><h1>Find cameras</h1></div>
+<section class="panel finder" data-finder="{{ url_for('cameras_search') }}">
+  <div class="finder-start"><p>Asks every device in the network of this computer if it is a camera: CCTV cameras and recorders of any brand, and phones with the IP Webcam app. Nothing is changed on the devices.</p><button class="btn btn-main" type="button">{{ icon('search') }}<span>Search the network</span></button></div>
+  <p class="finder-state" role="status" hidden></p>
+  <form hidden data-add="{{ url_for('cameras_add_found') }}" autocomplete="off">
+    <div class="finder-list"></div>
+    <div class="finder-login"><p>Sign in with the user of the cameras. For a recorder it is the user of the recorder.</p>
+      <div class="fields"><label class="field">User name<input name="user" value="admin" maxlength="60" autocomplete="off" spellcheck="false"></label><label class="field">Password<input name="password" type="password" maxlength="120" autocomplete="new-password"></label>
+      <label class="field">Picture stream<select name="stream"><option value="sub">Sub stream, faster</option><option value="main">Main stream, sharper</option></select></label></div>
+      <p class="hint">Cameras with different passwords: choose the ones with the same password, add them, then change the password here and add the others.</p></div>
+    <div class="actions"><button class="btn btn-main">Add chosen cameras</button></div>
+  </form>
+</section>
+{% endblock %}

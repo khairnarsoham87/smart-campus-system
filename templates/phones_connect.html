@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Phones as cameras{% endblock %}
+{% block main %}
+<p class="back"><a href="{{ url_for('cameras') }}">{{ icon('left') }}Cameras</a></p>
+<div class="head"><h1>Phones as cameras</h1><a class="btn push" href="{{ url_for('cameras_find') }}">{{ icon('search') }}Find phones by itself</a></div>
+<div class="two even">
+<section class="panel"><h2>On each phone</h2>
+<ol class="steps phone-steps"><li><strong>Install the app IP Webcam</strong><span>Android, free, from the Play Store.</span></li>
+<li><strong>Join the same Wi-Fi as this computer</strong><span>{% if own %}This computer has the address <span class="num">{{ own|join(', ') }}</span>. The first three numbers of the phone are normally the same.{% else %}This computer is in no network now. Connect its Wi-Fi first.{% endif %} No Wi-Fi? Switch on the hotspot of one phone and connect the computer and the other phones to it.</span></li>
+<li><strong>Open the app, scroll down, press Start server</strong><span>The camera opens, and the address stands on the screen, for example <span class="num">http://192.168.1.5:8080</span>.</span></li>
+<li><strong>Place the phone and plug in the charger</strong><span>Write its address here and press Connect.</span></li></ol>
+<p class="hint">In the app, Video preferences, a resolution of 1280 x 720 is enough. Everybody in the same Wi-Fi can open the picture of the phone, so set a user name and password under Local broadcasting and write them here too.</p>
+<p class="hint">iPhone: use a camera app that shows an rtsp:// or http:// address, then choose <a href="{{ url_for('camera_edit') }}">Add camera, Other address</a>.</p></section>
+<form class="panel form" method="post" action="{{ url_for('phones_connect') }}" data-phones autocomplete="off"><input type="hidden" name="token" value="{{ token() }}"><h2>Connect them here</h2>
+<div class="phone-rows"><fieldset class="phone-row"><legend>Phone 1</legend><div class="phone-picture">{{ icon('phone') }}</div>
+<div class="phone-fields"><label class="field">Address on the phone<input name="host" required maxlength="80" placeholder="192.168.1.5:8080" spellcheck="false"></label><label class="field">Place<input name="place" required maxlength="60" placeholder="Library, first floor"></label>
+<label class="field">What it sees<select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label></div><p class="form-result" role="status"></p></fieldset></div>
+<button class="btn" type="button" data-more>{{ icon('plus') }}Another phone</button>
+<details class="preview"><summary>The app asks for a password</summary><div class="fields"><label class="field">User name<input name="user" maxlength="60" spellcheck="false"></label><label class="field">Password<input name="password" type="password" maxlength="120" autocomplete="new-password"></label></div><p class="hint">The same for all phones above.</p></details>
+<p class="form-result" role="status" data-reply></p>
+<div class="actions"><button class="btn btn-main">Connect</button>{% if phones %}<a class="btn" href="{{ url_for('live') }}">{{ icon('live') }}See them live</a>{% endif %}</div>
+{% if phones %}<p class="hint">Already connected: {% for p in phones %}{{ p.code }}, {{ p.place }}{{ '; ' if not loop.last }}{% endfor %}. The address of a phone can change after some days. Then correct it under Cameras, Edit.</p>{% endif %}</form>
+</div>
+{% endblock %}
