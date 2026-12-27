@@ -22,6 +22,7 @@
    - Admin: `admin@campus.local` / `admin123`
    - Security: प्रत्येक guard चे वेगळे account असते. ते admin बनवतो: खाली **Security चे accounts** बघा. जुने `security@campus.local` आता ID card जोडल्याशिवाय उघडत नाही.
    - Password बदलला असेल तर नवा वापरा. Password कागदावर लिहून ठेवा.
+   - **Admin चा password विसरलात तर** project च्या folder मध्ये `NEW_PASSWORD.bat` वर double-click करा आणि नवीन password दोनदा लिहा. हे फक्त त्याच computer वर चालते.
 5. वर **AI is running** दिसेपर्यंत आणि camera **online** होईपर्यंत थांबा (साधारण १० ते २० सेकंद). USB webcam (CAM-02) लावलेला नसेल तर **Cameras** मध्ये त्याचा switch OFF करा, नाहीतर **Camera offline** असा खरा alert येतो.
 6. **Settings → Detection** मध्ये **Demo mode** ON पाहिजे, **Test mode** OFF पाहिजे. Test mode ON असेल तर घटना "Test" म्हणून दिसतात, मोजल्या जात नाहीत आणि phone वर message जात नाही.
 7. **Rules** मध्ये **Crowd limit exceeded** चा आकडा 2 आहे का बघा.

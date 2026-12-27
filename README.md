@@ -56,6 +56,7 @@ Every laptop has its own empty register. Nothing is shared between two laptops.
 | "The name of this folder is too long" | Move the folder to `C:\SmartCampus` |
 | A text with "DLL" | Install the [Visual C++ files from Microsoft](https://aka.ms/vs/17/release/vc_redist.x64.exe), then `START.bat` again |
 | "Port 5000 is used by another program" | Close the other program, or restart the laptop |
+| The administrator forgot the password | Double-click `NEW_PASSWORD.bat` on this laptop and type a new one |
 | The camera is offline | Close Zoom, Teams and the Camera app, and look for a camera key on the keyboard |
 
 ## Built with
